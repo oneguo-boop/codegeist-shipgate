@@ -6,18 +6,14 @@
 
 ## Pre-Submission Checklist
 
-1. **Forge Production Deployment & Sharing Enabled**:
-   ```bash
-   cd /home/ubuntu/谷歌扩展/codegeist-shipgate
-   npx forge login
-   npx forge register "ShipGate"
-   npx forge deploy -e production
-   npx forge install -e production   # verify live on your own Atlassian Developer site
-   ```
-   Then open **Atlassian Developer Console** (`https://developer.atlassian.com/console/myapps/`) → select **ShipGate** → **Distribution** → toggle **Sharing** to **Enabled** (fill Privacy Policy URL, Terms URL, Support URL below) so both Devpost judges AND Marketplace reviewers can install it!
+1. **Production Deployment & Sharing Status (COMPLETED!)**:
+   - **Developer Space**: `Lukas Labs` (`0c467bde-5cd8-4d07-9455-5e038549bfc7`)
+   - **Judge Sharing App ID**: `ari:cloud:ecosystem::app/6a260b0e-b19d-436e-b889-b779033ef511` (`Production v2.0.0`, `Runs on Atlassian` eligible, `Sharing with anyone` enabled)
+   - **Important Rule**: Because submitting a Forge app to Marketplace disables its direct Installation Link, keep `6a260b0e-b19d-436e-b889-b779033ef511` exclusively for Devpost judge installation, and register a second production Marketplace copy (`ShipGate Marketplace`) before submitting to Atlassian Marketplace!
 
-2. **Microsite URLs (Deploy `docs/web/index.html` to `lukaslabs.top/shipgate`)**:
+2. **Live Microsite URLs (DEPLOYED & VERIFIED HTTP 200!)**:
    - **App Homepage / Docs**: `https://lukaslabs.top/shipgate/`
+   - **App Icon (512×512 PNG)**: `https://lukaslabs.top/shipgate/icon.png`
    - **Privacy Policy**: `https://lukaslabs.top/shipgate/#privacy`
    - **Terms of Use / EULA**: `https://lukaslabs.top/shipgate/#terms`
    - **Support Email / Portal**: `support@lukaslabs.top` / `https://lukaslabs.top/shipgate/#support`
