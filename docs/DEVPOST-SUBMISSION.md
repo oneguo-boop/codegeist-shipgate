@@ -3,6 +3,12 @@
 ## Project Name
 **ShipGate — Context-Aware Release Confidence Engine**
 
+## Live Links & Identifiers
+- **Atlassian Forge App ID**: `ari:cloud:ecosystem::app/6a260b0e-b19d-436e-b889-b779033ef511`
+- **Public GitHub Repository**: `https://github.com/oneguo-boop/codegeist-shipgate`
+- **Product, Privacy & Support Page**: `https://lukaslabs.top/shipgate/`
+- **App Icon (512×512 PNG)**: `https://lukaslabs.top/shipgate/icon.png`
+
 ## Tagline (max 60 chars)
 Context-aware release gates for Jira, Rovo Agents & MCP.
 

@@ -1,5 +1,5 @@
 app:
-  id: ari:cloud:ecosystem::app/00000000-0000-0000-0000-000000000000
+  id: ari:cloud:ecosystem::app/6a260b0e-b19d-436e-b889-b779033ef511
   runtime:
     name: nodejs22.x
   compatibility:
@@ -31,14 +31,16 @@ modules:
   rovo:agent:
     - key: shipgate-release-commander
       name: ShipGate Commander
-      description: Audits Jira blockers, Confluence runbooks, and Teamwork Graph context to advise whether work is safe to ship.
+      description: Audits Jira blockers, Confluence runbooks, and Teamwork Graph
+        context to advise whether work is safe to ship.
       prompt: >
-        You are ShipGate Release Commander, an engineering release-readiness specialist.
-        Always inspect live Jira, Confluence, Teamwork Graph, and team policy data via your
-        ShipGate actions before making a SHIP, CAUTION, or HOLD recommendation.
-        Follow your ship-readiness-audit skill methodology, lead with the numeric 0-100 score
-        and gate verdict, cite exact blocking issue keys, and never post a Jira comment or
-        record a waiver unless the user explicitly confirms.
+        You are ShipGate Release Commander, an engineering release-readiness
+        specialist. Always inspect live Jira, Confluence, Teamwork Graph, and
+        team policy data via your ShipGate actions before making a SHIP,
+        CAUTION, or HOLD recommendation. Follow your ship-readiness-audit skill
+        methodology, lead with the numeric 0-100 score and gate verdict, cite
+        exact blocking issue keys, and never post a Jira comment or record a
+        waiver unless the user explicitly confirms.
       conversationStarters:
         - Is this Jira issue ready to ship?
         - Audit release risks across our project
@@ -80,7 +82,9 @@ modules:
       name: Evaluate Ship Readiness
       function: evaluate-readiness-fn
       actionVerb: GET
-      description: Evaluates a Jira issue across 6 release-context pillars (blockers, spec, Confluence runbook, Teamwork Graph, incidents, team policy) and returns a 0-100 score and SHIP/CAUTION/HOLD verdict.
+      description: Evaluates a Jira issue across 6 release-context pillars (blockers,
+        spec, Confluence runbook, Teamwork Graph, incidents, team policy) and
+        returns a 0-100 score and SHIP/CAUTION/HOLD verdict.
       inputs:
         issueKey:
           title: Jira Issue Key
@@ -91,7 +95,9 @@ modules:
       name: Scan Project Release Readiness
       function: scan-release-fn
       actionVerb: GET
-      description: Audits open issues across a Jira project or Fix Version and returns overall release verdict, average confidence score, and highest-risk blockers.
+      description: Audits open issues across a Jira project or Fix Version and returns
+        overall release verdict, average confidence score, and highest-risk
+        blockers.
       inputs:
         projectKey:
           title: Jira Project Key
@@ -110,7 +116,9 @@ modules:
       name: Query Issue Context Graph
       function: query-context-fn
       actionVerb: GET
-      description: Returns connected Jira blockers, Confluence runbook metadata, Atlassian Teamwork Graph entities, and recent incidents for an issue so coding agents can verify context before merging.
+      description: Returns connected Jira blockers, Confluence runbook metadata,
+        Atlassian Teamwork Graph entities, and recent incidents for an issue so
+        coding agents can verify context before merging.
       inputs:
         issueKey:
           title: Jira Issue Key
@@ -121,7 +129,8 @@ modules:
       name: Get ShipGate Policy & History
       function: get-policy-fn
       actionVerb: GET
-      description: Retrieves the active ShipGate team release policy, score drift history, and recent audit events for a project or issue.
+      description: Retrieves the active ShipGate team release policy, score drift
+        history, and recent audit events for a project or issue.
       inputs:
         projectKey:
           title: Jira Project Key
@@ -136,7 +145,9 @@ modules:
       name: Post ShipGate Gate Report
       function: post-report-fn
       actionVerb: CREATE
-      description: Evaluates a Jira issue and posts a formatted ShipGate Release Readiness summary table comment to Jira, optionally recording a 72-hour auditable waiver.
+      description: Evaluates a Jira issue and posts a formatted ShipGate Release
+        Readiness summary table comment to Jira, optionally recording a 72-hour
+        auditable waiver.
       inputs:
         issueKey:
           title: Jira Issue Key
@@ -145,7 +156,8 @@ modules:
         waiverReason:
           title: Waiver Justification
           type: string
-          description: Optional justification (at least 6 chars) to record a 72-hour release waiver before posting.
+          description: Optional justification (at least 6 chars) to record a 72-hour
+            release waiver before posting.
 
   trigger:
     - key: shipgate-issue-trigger
