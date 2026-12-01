@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ShipGate — Context-Aware Release Confidence Engine for Atlassian Forge</title>
+  <meta name="description" content="ShipGate turns Jira blockers, Confluence runbooks, and Atlassian Teamwork Graph context into deterministic release gates across Jira, Rovo Agents, and Atlassian MCP." />
+  <style>
+    :root {
+      --bg: #0b1220;
+      --surface: #111a2e;
+      --border: #22304c;
+      --text: #e6edf7;
+      --muted: #9fb0cc;
+      --accent: #388bff;
+      --green: #36b37e;
+      --amber: #ffab00;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.65;
+    }
+    .container { max-width: 920px; margin: 0 auto; padding: 36px 24px 80px; }
+    header { display: flex; align-items: center; justify-content: space-between; gap: 16px; border-bottom: 1px solid var(--border); padding-bottom: 20px; margin-bottom: 36px; flex-wrap: wrap; }
+    .brand { display: flex; align-items: center; gap: 14px; font-weight: 700; font-size: 20px; }
+    nav { display: flex; gap: 18px; flex-wrap: wrap; }
+    nav a { color: var(--muted); text-decoration: none; font-size: 14px; }
+    nav a:hover { color: var(--text); }
+    .badge { display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; background: rgba(54, 179, 126, 0.16); color: #79f2c0; border: 1px solid rgba(54, 179, 126, 0.35); margin-bottom: 12px; }
+    h1 { font-size: 36px; line-height: 1.2; margin: 8px 0 14px; }
+    h2 { font-size: 22px; margin-top: 44px; padding-top: 20px; border-top: 1px solid var(--border); }
+    p, li { color: var(--muted); }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 16px; margin: 24px 0; }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 18px; }
+    .card h3 { margin: 0 0 8px; font-size: 16px; color: var(--text); }
+    code { background: #18233c; padding: 2px 6px; border-radius: 5px; font-size: 13px; color: #cfe2ff; }
+    a { color: var(--accent); }
+    footer { margin-top: 56px; padding-top: 20px; border-top: 1px solid var(--border); font-size: 13px; color: var(--muted); }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="brand">
+        <svg viewBox="0 0 512 512" width="36" height="36" aria-hidden="true">
+          <rect width="512" height="512" rx="112" fill="#0052CC"/>
+          <path d="M256 88L392 142V250C392 338 332 400 256 428C180 400 120 338 120 250V142L256 88Z" fill="#fff"/>
+          <path d="M256 124L356 164V246C356 314 311 362 256 385C201 362 156 314 156 246V164L256 124Z" fill="#091E42"/>
+          <path d="M204 256L240 292L316 210" fill="none" stroke="#36B37E" stroke-width="32" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <span>ShipGate for Atlassian Forge</span>
+      </div>
+      <nav>
+        <a href="#features">Features</a>
+        <a href="#security">Security</a>
+        <a href="#privacy">Privacy Policy</a>
+        <a href="#terms">Terms</a>
+        <a href="#support">Support</a>
+      </nav>
+    </header>
+
+    <span class="badge">100% Runs on Atlassian · Zero External Data Egress</span>
+    <h1>Build with context. Ship with confidence.</h1>
+    <p>
+      ShipGate evaluates Jira issues and release candidates across 6 deterministic context pillars —
+      Jira dependency blockers, ADF acceptance criteria, Confluence rollout &amp; rollback runbooks,
+      Atlassian Teamwork Graph workload signals, recent component incidents, and custom team policies —
+      directly inside Jira, Rovo Agents, and Atlassian MCP (<code>rovo:mcp</code>).
+    </p>
+
+    <section id="features" class="grid">
+      <div class="card">
+        <h3>Jira Issue Readiness Panel</h3>
+        <p>Live 0–100 confidence score, <code>SHIP / CAUTION / HOLD</code> verdict, one-click Confluence Release Brief generator, ADF gate comments, auditable 72h waivers, and Forge KVS drift charts.</p>
+      </div>
+      <div class="card">
+        <h3>Release Control Tower</h3>
+        <p>Project &amp; Fix Version release scan with native UI Kit 2 charts, configurable team policy editor, audit trail, and one-click Demo Scenario seeding.</p>
+      </div>
+      <div class="card">
+        <h3>Rovo Agent &amp; Atlassian MCP</h3>
+        <p>Includes <strong>ShipGate Commander</strong> (<code>rovo:agent</code> + <code>rovo:skill</code>) and <strong>ShipGate MCP Server</strong> (<code>rovo:mcp</code>) so Claude Code, Cursor, and Rovo verify release gates before deploying.</p>
+      </div>
+    </section>
+
+    <section id="security">
+      <h2>Architecture &amp; Security</h2>
+      <ul>
+        <li><strong>Atlassian-Hosted Compute Only</strong>: All backend logic runs strictly on Atlassian Forge serverless infrastructure (<code>nodejs22.x</code>).</li>
+        <li><strong>Atlassian-Hosted Storage Only</strong>: Project policies, score history, waivers, and audit entries are stored exclusively in Forge KVS (<code>storage:app</code>), inheriting your Atlassian site's data residency.</li>
+        <li><strong>Zero External Egress</strong>: ShipGate declares no external fetch/egress URLs and sends zero Jira, Confluence, or Teamwork Graph data to third-party servers.</li>
+        <li><strong>Least-Privilege Scopes</strong>: Requests only the Jira, Confluence, Forge storage, and Teamwork Graph read/write scopes needed for explicit user-initiated actions and issue readiness evaluation.</li>
+      </ul>
+    </section>
+
+    <section id="privacy">
+      <h2>Privacy Policy</h2>
+      <p><em>Effective Date: December 1, 2026 · Vendor: Lukas Labs</em></p>
+      <p>
+        ShipGate operates entirely within Atlassian's Forge cloud environment. Lukas Labs does not
+        operate external backend servers for ShipGate and does not collect, store, sell, or transfer
+        your Atlassian Jira, Confluence, or Teamwork Graph data outside Atlassian Cloud.
+      </p>
+      <ul>
+        <li><strong>Data Processed In-Site</strong>: Issue metadata, linked issue statuses, Confluence page storage text (for rollback/test plan detection), Teamwork Graph work-item relationships, and user-entered waiver justifications or policy thresholds.</li>
+        <li><strong>Storage &amp; Retention</strong>: Configuration policies, recent score snapshots (capped at 20 per issue), active waivers, and project audit logs (capped at 40 entries per project) are persisted solely inside your Atlassian instance's Forge KVS storage and are automatically deleted when the app is uninstalled.</li>
+        <li><strong>Sub-processors</strong>: None outside Atlassian Pty Ltd (Forge platform).</li>
+        <li><strong>Data Deletion / GDPR Requests</strong>: Uninstalling ShipGate from your Atlassian site removes app access and Forge-hosted app data per Atlassian Forge retention policies. For privacy inquiries, email <a href="mailto:support@lukaslabs.top">support@lukaslabs.top</a>.</li>
+      </ul>
+    </section>
+
+    <section id="terms">
+      <h2>Terms of Use (EULA)</h2>
+      <p>
+        ShipGate is provided free of charge under the MIT License ("AS IS", without warranty of any kind).
+        Release readiness scores and verdicts are decision-support aids; engineering teams remain solely
+        responsible for production deployment approvals and operational change management.
+      </p>
+    </section>
+
+    <section id="support">
+      <h2>Support &amp; SLA</h2>
+      <p>
+        Need help installing ShipGate, configuring Teamwork Graph scopes, or connecting the
+        <code>rovo:mcp</code> server to Rovo Studio / Claude Code / Cursor?
+      </p>
+      <ul>
+        <li><strong>Support Email</strong>: <a href="mailto:support@lukaslabs.top">support@lukaslabs.top</a> (response within 1 business day)</li>
+        <li><strong>Bug Reports &amp; Documentation</strong>: GitHub repository linked from our Atlassian Marketplace listing.</li>
+      </ul>
+    </section>
+
+    <footer>
+      &copy; 2026 Lukas Labs · ShipGate for Atlassian Forge · Built for Codegeist 2026.
+    </footer>
+  </div>
+</body>
+</html>

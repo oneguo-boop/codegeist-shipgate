@@ -1,0 +1,188 @@
+app:
+  id: ari:cloud:ecosystem::app/00000000-0000-0000-0000-000000000000
+  runtime:
+    name: nodejs22.x
+  compatibility:
+    jira:
+      required: true
+    confluence:
+      required: false
+
+modules:
+  jira:issuePanel:
+    - key: shipgate-issue-panel
+      resource: issue-panel-ui
+      resolver:
+        function: shipgate-resolver
+      render: native
+      title: ShipGate Readiness
+      icon: https://developer.atlassian.com/platform/forge/images/icons/issue-panel-icon.svg
+
+  jira:projectPage:
+    - key: shipgate-control-tower
+      resource: project-page-ui
+      resolver:
+        function: shipgate-resolver
+      render: native
+      title: ShipGate Control Tower
+      layout: basic
+
+  rovo:agent:
+    - key: shipgate-release-commander
+      name: ShipGate Commander
+      description: Audits Jira blockers, Confluence runbooks, and Teamwork Graph context to advise whether work is safe to ship.
+      prompt: >
+        You are ShipGate Release Commander, an engineering release-readiness specialist.
+        Always inspect live Jira, Confluence, Teamwork Graph, and team policy data via your
+        ShipGate actions before making a SHIP, CAUTION, or HOLD recommendation.
+        Follow your ship-readiness-audit skill methodology, lead with the numeric 0-100 score
+        and gate verdict, cite exact blocking issue keys, and never post a Jira comment or
+        record a waiver unless the user explicitly confirms.
+      conversationStarters:
+        - Is this Jira issue ready to ship?
+        - Audit release risks across our project
+        - What blockers or missing runbooks are holding back this release?
+        - Show the active ShipGate release policy and score drift history
+      actions:
+        - evaluate-ship-readiness
+        - scan-release-readiness
+        - query-issue-context-graph
+        - get-shipgate-policy
+        - post-shipgate-report
+      skills:
+        - ship-readiness-audit
+
+  rovo:skill:
+    - key: ship-readiness-audit
+      source:
+        dir: skills/ship-readiness-audit
+      dependencies:
+        tools:
+          - evaluate-ship-readiness
+          - scan-release-readiness
+          - query-issue-context-graph
+          - get-shipgate-policy
+          - post-shipgate-report
+
+  rovo:mcp:
+    - key: shipgate-mcp
+      name: ShipGate MCP Server
+      tools:
+        - evaluate-ship-readiness
+        - scan-release-readiness
+        - query-issue-context-graph
+        - get-shipgate-policy
+        - post-shipgate-report
+
+  action:
+    - key: evaluate-ship-readiness
+      name: Evaluate Ship Readiness
+      function: evaluate-readiness-fn
+      actionVerb: GET
+      description: Evaluates a Jira issue across 6 release-context pillars (blockers, spec, Confluence runbook, Teamwork Graph, incidents, team policy) and returns a 0-100 score and SHIP/CAUTION/HOLD verdict.
+      inputs:
+        issueKey:
+          title: Jira Issue Key
+          type: string
+          description: The Jira issue key to evaluate, for example PROJ-42.
+
+    - key: scan-release-readiness
+      name: Scan Project Release Readiness
+      function: scan-release-fn
+      actionVerb: GET
+      description: Audits open issues across a Jira project or Fix Version and returns overall release verdict, average confidence score, and highest-risk blockers.
+      inputs:
+        projectKey:
+          title: Jira Project Key
+          type: string
+          description: The Jira project key to scan, for example PROJ.
+        fixVersion:
+          title: Fix Version
+          type: string
+          description: Optional Jira fixVersion name to filter the release audit.
+        maxResults:
+          title: Max Issues
+          type: integer
+          description: Maximum number of open issues to scan (1 to 25, default 15).
+
+    - key: query-issue-context-graph
+      name: Query Issue Context Graph
+      function: query-context-fn
+      actionVerb: GET
+      description: Returns connected Jira blockers, Confluence runbook metadata, Atlassian Teamwork Graph entities, and recent incidents for an issue so coding agents can verify context before merging.
+      inputs:
+        issueKey:
+          title: Jira Issue Key
+          type: string
+          description: The Jira issue key whose connected context graph should be retrieved.
+
+    - key: get-shipgate-policy
+      name: Get ShipGate Policy & History
+      function: get-policy-fn
+      actionVerb: GET
+      description: Retrieves the active ShipGate team release policy, score drift history, and recent audit events for a project or issue.
+      inputs:
+        projectKey:
+          title: Jira Project Key
+          type: string
+          description: The Jira project key whose policy should be loaded.
+        issueKey:
+          title: Jira Issue Key
+          type: string
+          description: Optional Jira issue key to include score drift history.
+
+    - key: post-shipgate-report
+      name: Post ShipGate Gate Report
+      function: post-report-fn
+      actionVerb: CREATE
+      description: Evaluates a Jira issue and posts a formatted ShipGate Release Readiness summary table comment to Jira, optionally recording a 72-hour auditable waiver.
+      inputs:
+        issueKey:
+          title: Jira Issue Key
+          type: string
+          description: The Jira issue key where the ShipGate report comment will be posted.
+        waiverReason:
+          title: Waiver Justification
+          type: string
+          description: Optional justification (at least 6 chars) to record a 72-hour release waiver before posting.
+
+  trigger:
+    - key: shipgate-issue-trigger
+      function: issue-trigger-fn
+      events:
+        - avi:jira:updated:issue
+
+  function:
+    - key: shipgate-resolver
+      handler: index.resolverHandler
+    - key: evaluate-readiness-fn
+      handler: index.evaluateShipReadinessAction
+    - key: scan-release-fn
+      handler: index.scanReleaseReadinessAction
+    - key: query-context-fn
+      handler: index.queryIssueContextGraphAction
+    - key: get-policy-fn
+      handler: index.getShipGatePolicyAction
+    - key: post-report-fn
+      handler: index.postShipGateReportAction
+    - key: issue-trigger-fn
+      handler: index.handleIssueUpdatedTrigger
+
+resources:
+  - key: issue-panel-ui
+    path: src/frontend/issuePanel.tsx
+  - key: project-page-ui
+    path: src/frontend/projectPage.tsx
+
+permissions:
+  scopes:
+    - storage:app
+    - read:jira-work
+    - write:jira-work
+    - read:jira-user
+    - read:page:confluence
+    - write:page:confluence
+    - read:space:confluence
+    - read:graph:issue:jira
+    - read:graph:issue-status:jira
+    - read:graph:user:atlassian
