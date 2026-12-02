@@ -1,0 +1,639 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=1920, initial-scale=1.0" />
+<title>ShipGate — Codegeist 2026 Interactive Demo</title>
+<style>
+  :root {
+    --bg: #F4F5F7;
+    --surface: #FFFFFF;
+    --sunken: #F7F8F9;
+    --border: #DCDFE4;
+    --text: #172B4D;
+    --sub: #44546F;
+    --blue: #0C66E4;
+    --blue-bg: #E9F2FF;
+    --green: #1F845A;
+    --green-bg: #DCFFF1;
+    --red: #C9372C;
+    --red-bg: #FFECEB;
+    --amber: #A54800;
+    --amber-bg: #FFF7D6;
+    --purple: #6E5DC6;
+    --purple-bg: #F3F0FF;
+    --nav: #1D2125;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    width: 1920px; height: 1080px; overflow: hidden;
+    font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+    background: var(--bg); color: var(--text);
+  }
+  .scene { display: none; width: 1920px; height: 1080px; position: relative; }
+  .scene.active { display: flex; flex-direction: column; }
+
+  /* Scene 0: Title Hook */
+  .hero {
+    background: radial-gradient(circle at 82% 18%, rgba(54,179,126,0.28), transparent 40%),
+                radial-gradient(circle at 12% 88%, rgba(12,102,228,0.34), transparent 45%),
+                #0B1220;
+    color: #F4F7FB; padding: 84px 110px; justify-content: space-between;
+  }
+  .pill-badge {
+    display: inline-flex; align-items: center; gap: 10px; padding: 10px 22px;
+    border-radius: 999px; background: rgba(54,179,126,0.16);
+    border: 1.5px solid rgba(121,242,192,0.5); color: #79F2C0;
+    font-weight: 700; font-size: 20px; letter-spacing: 0.6px; width: fit-content;
+  }
+  .hero-main { display: flex; align-items: center; gap: 56px; margin-top: 24px; }
+  .hero-title { font-size: 92px; font-weight: 800; line-height: 1.05; letter-spacing: -1.5px; }
+  .hero-sub { font-size: 34px; color: #B6C9E5; margin-top: 16px; font-weight: 500; max-width: 1120px; line-height: 1.35; }
+  .hero-cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 24px; margin-top: 38px; }
+  .hcard {
+    background: rgba(17, 29, 52, 0.88); border: 1.5px solid #2A3F66; border-radius: 18px;
+    padding: 26px 24px;
+  }
+  .hcard-bar { width: 52px; height: 6px; border-radius: 4px; margin-bottom: 16px; }
+  .hcard h3 { font-size: 25px; margin-bottom: 10px; color: #FFFFFF; }
+  .hcard p { font-size: 19px; color: #A6BCD9; line-height: 1.45; }
+  .hero-foot {
+    display: flex; justify-content: space-between; align-items: center;
+    background: rgba(14,24,44,0.92); border: 1.5px solid #2A3F66; border-radius: 16px;
+    padding: 22px 32px; font-size: 21px; color: #C9D8EE;
+  }
+
+  /* Jira Chrome Shell */
+  .topbar {
+    height: 60px; background: #FFFFFF; border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between; padding: 0 28px;
+    flex-shrink: 0;
+  }
+  .topbar-left { display: flex; align-items: center; gap: 22px; }
+  .jira-logo { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 20px; color: #0C66E4; }
+  .nav-item { font-size: 16px; font-weight: 600; color: var(--sub); padding: 8px 12px; border-radius: 6px; }
+  .nav-item.active { color: var(--blue); background: var(--blue-bg); }
+  .forge-chip {
+    display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px;
+    background: var(--green-bg); color: var(--green); border-radius: 999px;
+    font-weight: 700; font-size: 14px; border: 1px solid rgba(31,132,90,0.3);
+  }
+  .workspace { display: flex; flex: 1; min-height: 0; }
+  .sidebar {
+    width: 264px; background: #FFFFFF; border-right: 1px solid var(--border);
+    padding: 22px 16px; display: flex; flex-direction: column; gap: 6px; flex-shrink: 0;
+  }
+  .proj-hdr { display: flex; align-items: center; gap: 12px; padding: 8px 10px 18px; border-bottom: 1px solid var(--border); margin-bottom: 10px; }
+  .proj-badge { width: 38px; height: 38px; border-radius: 8px; background: #0C66E4; color: #fff; font-weight: 800; display: grid; place-items: center; font-size: 16px; }
+  .side-link {
+    display: flex; align-items: center; gap: 10px; padding: 11px 14px; border-radius: 8px;
+    font-size: 16px; font-weight: 600; color: var(--sub); cursor: pointer;
+  }
+  .side-link.active { background: var(--blue-bg); color: var(--blue); }
+  .main { flex: 1; padding: 28px 36px; overflow: hidden; display: flex; flex-direction: column; gap: 20px; }
+
+  .card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+    padding: 22px 26px; box-shadow: 0 1px 3px rgba(9,30,66,0.06);
+  }
+  .row { display: flex; align-items: center; gap: 14px; }
+  .between { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+  .loz {
+    display: inline-flex; align-items: center; padding: 5px 12px; border-radius: 6px;
+    font-weight: 800; font-size: 14px; letter-spacing: 0.4px; text-transform: uppercase;
+  }
+  .loz-hold { background: var(--red-bg); color: var(--red); border: 1px solid rgba(201,55,44,0.25); }
+  .loz-caution { background: var(--amber-bg); color: var(--amber); border: 1px solid rgba(165,72,0,0.25); }
+  .loz-ship { background: var(--green-bg); color: var(--green); border: 1px solid rgba(31,132,90,0.25); }
+  .loz-info { background: var(--blue-bg); color: var(--blue); }
+  .btn {
+    padding: 10px 18px; border-radius: 8px; font-size: 15px; font-weight: 700;
+    border: 1px solid var(--border); background: #FFFFFF; color: var(--text); cursor: pointer;
+  }
+  .btn-primary { background: var(--blue); color: #FFFFFF; border-color: var(--blue); }
+  .btn-green { background: var(--green); color: #FFFFFF; border-color: var(--green); }
+  .kpi-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 16px; }
+  .kpi { background: var(--sunken); border: 1px solid var(--border); border-radius: 10px; padding: 16px 18px; }
+  .kpi-lbl { font-size: 14px; color: var(--sub); font-weight: 600; }
+  .kpi-val { font-size: 32px; font-weight: 800; margin-top: 6px; }
+
+  .pbar { height: 10px; background: #E9ECF0; border-radius: 999px; overflow: hidden; }
+  .pbar-fill { height: 100%; border-radius: 999px; transition: width 0.5s ease; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 15px; }
+  th { text-align: left; color: var(--sub); font-weight: 700; padding: 12px 14px; border-bottom: 2px solid var(--border); font-size: 13px; text-transform: uppercase; }
+  td { padding: 13px 14px; border-bottom: 1px solid #EBECF0; vertical-align: middle; }
+
+  /* Two-column Jira Issue View */
+  .issue-split { display: grid; grid-template-columns: 1.05fr 0.95fr; gap: 24px; flex: 1; min-height: 0; }
+  .check-list { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 14px; }
+  .check-box {
+    background: var(--sunken); border: 1px solid var(--border); border-radius: 10px;
+    padding: 13px 15px; display: flex; flex-direction: column; gap: 6px;
+  }
+  .banner {
+    padding: 12px 16px; border-radius: 8px; font-size: 15px; font-weight: 600;
+    background: var(--green-bg); color: #164B35; border: 1px solid rgba(31,132,90,0.3);
+    display: none;
+  }
+  .banner.show { display: block; }
+
+  /* Scene 3: Rovo + MCP + IDE split */
+  .mcp-split { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; flex: 1; min-height: 0; }
+  .code-dark {
+    background: #0D1526; color: #E2ECFA; border-radius: 14px; padding: 24px;
+    font-family: "JetBrains Mono", "Fira Code", monospace; font-size: 16px; line-height: 1.55;
+    border: 1.5px solid #24385B; overflow: hidden;
+  }
+  .c-key { color: #79C0FF; }
+  .c-str { color: #7EE787; }
+  .c-num { color: #FFA657; }
+  .c-com { color: #7D8FA8; }
+  .c-red { color: #FF7B72; font-weight: 700; }
+  .chat-msg {
+    background: var(--sunken); border: 1px solid var(--border); border-radius: 12px;
+    padding: 16px 18px; margin-top: 14px; font-size: 16px; line-height: 1.5;
+  }
+  .chat-user { background: var(--blue-bg); border-color: #CCE0FF; }
+
+  /* Scene 5: Production Proof & Closing */
+  .proof-grid { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 28px; flex: 1; }
+  .term-ok { color: #79F2C0; font-weight: 700; }
+</style>
+</head>
+<body>
+
+<!-- SCENE 0: HERO HOOK -->
+<section id="scene-0" class="scene hero active">
+  <div>
+    <div class="pill-badge">● RUNS ON ATLASSIAN  ·  CODEGEIST 2026  ·  APPS FOR SOFTWARE TEAMS + ATLASSIAN MCP</div>
+    <div class="hero-main">
+      <img src="icon.png" width="184" height="184" style="border-radius:36px;box-shadow:0 20px 50px rgba(0,0,0,0.45);" />
+      <div>
+        <div class="hero-title">ShipGate</div>
+        <div class="hero-sub">Build with context. Ship with confidence.<br/>Deterministic 6-pillar release confidence gates across Jira UI Kit 2, Confluence, Teamwork Graph, Rovo Agents &amp; Atlassian MCP.</div>
+      </div>
+    </div>
+    <div class="hero-cards">
+      <div class="hcard">
+        <div class="hcard-bar" style="background:#388BFF;"></div>
+        <h3>Jira UI Kit 2</h3>
+        <p>0–100 score, SHIP / CAUTION / HOLD gate, Confluence auto-brief, ADF comments &amp; drift charts.</p>
+      </div>
+      <div class="hcard">
+        <div class="hcard-bar" style="background:#36B37E;"></div>
+        <h3>Atlassian MCP</h3>
+        <p><code>rovo:mcp</code> server exposing 5 deterministic Forge tools to Claude Code, Cursor &amp; Rovo Studio.</p>
+      </div>
+      <div class="hcard">
+        <div class="hcard-bar" style="background:#9F7AEA;"></div>
+        <h3>Rovo Commander</h3>
+        <p>Custom <code>rovo:agent</code> paired with a modular <code>rovo:skill</code> (SKILL.md) for instant release risk audits.</p>
+      </div>
+      <div class="hcard">
+        <div class="hcard-bar" style="background:#FFAB00;"></div>
+        <h3>Teamwork Graph</h3>
+        <p>Live GraphQL context &amp; assignee workload signals. Zero external egress — 100% Forge KVS.</p>
+      </div>
+    </div>
+  </div>
+  <div class="hero-foot">
+    <span><strong>Production v2.0.0 Deployed:</strong> ari:cloud:ecosystem::app/6a260b0e-b19d-436e-b889-b779033ef511</span>
+    <span><strong>lukaslabs.top/shipgate</strong>  ·  github.com/oneguo-boop/codegeist-shipgate</span>
+  </div>
+</section>
+
+<!-- SCENE 1: RELEASE CONTROL TOWER (jira:projectPage) -->
+<section id="scene-1" class="scene">
+  <div class="topbar">
+    <div class="topbar-left">
+      <div class="jira-logo">◆ Jira Software</div>
+      <div class="nav-item">Your work</div>
+      <div class="nav-item active">Projects</div>
+      <div class="nav-item">Confluence</div>
+      <div class="nav-item">Rovo Chat</div>
+    </div>
+    <div class="forge-chip">✓ Runs on Atlassian · Forge Production v2.0.0</div>
+  </div>
+  <div class="workspace">
+    <div class="sidebar">
+      <div class="proj-hdr">
+        <div class="proj-badge">SG</div>
+        <div>
+          <div style="font-weight:800;font-size:16px;">Checkout Platform</div>
+          <div style="font-size:13px;color:var(--sub);">Software project · SHIP</div>
+        </div>
+      </div>
+      <div class="side-link">📋 Board</div>
+      <div class="side-link">📑 Backlog</div>
+      <div class="side-link">🚀 Releases (v2.4.0)</div>
+      <div class="side-link active">🛡️ ShipGate Control Tower</div>
+      <div class="side-link">📖 Confluence Spaces</div>
+    </div>
+    <div class="main">
+      <div class="card between">
+        <div>
+          <div class="row">
+            <h2 style="font-size:26px;">ShipGate Release Control Tower — SHIP</h2>
+            <span id="tower-verdict" class="loz loz-hold">RELEASE HOLD</span>
+          </div>
+          <div style="color:var(--sub);margin-top:6px;font-size:15px;">Context-aware release gating powered by Jira REST v3 (/search/jql), Confluence REST v2, Teamwork Graph &amp; Forge KVS.</div>
+        </div>
+        <div class="row">
+          <button class="btn">Refresh Scan</button>
+          <button id="btn-seed" class="btn btn-primary" onclick="seedDemo()">Seed Demo Release Scenario</button>
+        </div>
+      </div>
+
+      <div id="seed-banner" class="banner">✓ Seeded demo release scenario: SHIP-42 (blocked by P1 Bug SHIP-99) + completed dependency SHIP-38.</div>
+
+      <div class="kpi-grid">
+        <div class="kpi"><div class="kpi-lbl">Average Confidence</div><div id="kpi-avg" class="kpi-val" style="color:var(--blue);">79 / 100</div></div>
+        <div class="kpi"><div class="kpi-lbl">Open Issues Scanned</div><div class="kpi-val">6</div></div>
+        <div class="kpi"><div class="kpi-lbl">SHIP Ready</div><div class="kpi-val" style="color:var(--green);">3</div></div>
+        <div class="kpi"><div class="kpi-lbl">CAUTION</div><div class="kpi-val" style="color:var(--amber);">2</div></div>
+        <div class="kpi"><div class="kpi-lbl">HOLD (Blocked)</div><div class="kpi-val" style="color:var(--red);">1</div></div>
+      </div>
+
+      <div style="display:grid;grid-template-columns:1.5fr 0.72fr;gap:20px;flex:1;min-height:0;">
+        <div class="card" style="overflow:hidden;">
+          <h3 style="font-size:18px;margin-bottom:10px;">Release Queue — Sorted Highest Risk First (Fix Version: v2.4.0)</h3>
+          <table>
+            <thead>
+              <tr><th>Issue</th><th>Gate</th><th>Score</th><th>Blockers</th><th>Confluence</th><th>Primary Risk Signal</th></tr>
+            </thead>
+            <tbody>
+              <tr id="row-ship42" style="background:#FFF7F6;">
+                <td><strong>SHIP-42</strong> — Launch v2.4 Checkout Webhook Retry Pipeline</td>
+                <td><span class="loz loz-hold">HOLD</span></td>
+                <td><strong>67/100</strong></td>
+                <td><span class="loz loz-hold">1</span></td>
+                <td><span class="loz">NONE</span></td>
+                <td>1 unresolved P1 blocker (SHIP-99)</td>
+              </tr>
+              <tr>
+                <td><strong>SHIP-45</strong> — Audit webhook signature rotation metrics</td>
+                <td><span class="loz loz-caution">CAUTION</span></td>
+                <td><strong>74/100</strong></td>
+                <td><span class="loz loz-ship">0</span></td>
+                <td><span class="loz loz-caution">NO ROLLBACK</span></td>
+                <td>Confluence doc missing Rollback section</td>
+              </tr>
+              <tr>
+                <td><strong>SHIP-47</strong> — Add merchant retry telemetry dashboard</td>
+                <td><span class="loz loz-caution">CAUTION</span></td>
+                <td><strong>78/100</strong></td>
+                <td><span class="loz loz-ship">0</span></td>
+                <td><span class="loz loz-ship">LINKED</span></td>
+                <td>1 incomplete subtask remaining</td>
+              </tr>
+              <tr>
+                <td><strong>SHIP-38</strong> — Provision dead-letter queue CloudWatch alarm</td>
+                <td><span class="loz loz-ship">SHIP</span></td>
+                <td><strong>96/100</strong></td>
+                <td><span class="loz loz-ship">0</span></td>
+                <td><span class="loz loz-ship">LINKED</span></td>
+                <td>All context gates passed</td>
+              </tr>
+              <tr>
+                <td><strong>SHIP-39</strong> — Enforce tenant HMAC header validation</td>
+                <td><span class="loz loz-ship">SHIP</span></td>
+                <td><strong>92/100</strong></td>
+                <td><span class="loz loz-ship">0</span></td>
+                <td><span class="loz loz-ship">LINKED</span></td>
+                <td>All context gates passed</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="card" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;">
+          <h3 style="font-size:18px;align-self:flex-start;">Release Gate Distribution</h3>
+          <svg width="240" height="240" viewBox="0 0 240 240">
+            <circle cx="120" cy="120" r="84" fill="none" stroke="#1F845A" stroke-width="34" stroke-dasharray="264 528" transform="rotate(-90 120 120)"/>
+            <circle cx="120" cy="120" r="84" fill="none" stroke="#E2B203" stroke-width="34" stroke-dasharray="176 528" stroke-dashoffset="-264" transform="rotate(-90 120 120)"/>
+            <circle cx="120" cy="120" r="84" fill="none" stroke="#C9372C" stroke-width="34" stroke-dasharray="88 528" stroke-dashoffset="-440" transform="rotate(-90 120 120)"/>
+            <text x="120" y="114" text-anchor="middle" font-size="30" font-weight="800" fill="#172B4D">6</text>
+            <text x="120" y="138" text-anchor="middle" font-size="14" font-weight="600" fill="#44546F">v2.4.0 Issues</text>
+          </svg>
+          <div class="row" style="font-size:14px;font-weight:700;">
+            <span style="color:var(--green);">● SHIP (3)</span>
+            <span style="color:var(--amber);">● CAUTION (2)</span>
+            <span style="color:var(--red);">● HOLD (1)</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- SCENE 2: JIRA ISSUE PANEL (HOLD -> CONFLUENCE BRIEF -> SHIP 100/100) -->
+<section id="scene-2" class="scene">
+  <div class="topbar">
+    <div class="topbar-left">
+      <div class="jira-logo">◆ Jira Software</div>
+      <div class="nav-item">Projects / Checkout Platform / <strong>SHIP-42</strong></div>
+    </div>
+    <div class="forge-chip">✓ ShipGate Readiness · UI Kit 2 Native</div>
+  </div>
+  <div class="main" style="padding:24px 36px;">
+    <div class="issue-split">
+      <!-- Left: Jira Issue + ShipGate Readiness Panel -->
+      <div class="card" style="display:flex;flex-direction:column;gap:14px;">
+        <div class="between">
+          <div>
+            <div style="font-size:14px;font-weight:700;color:var(--sub);">SHIP-42 · Story · Fix Version: v2.4.0</div>
+            <h2 style="font-size:24px;margin-top:4px;">Launch v2.4 Checkout Webhook Retry Pipeline</h2>
+          </div>
+          <span id="issue-status-loz" class="loz loz-info">READY FOR RELEASE</span>
+        </div>
+
+        <!-- ShipGate Hero Box -->
+        <div style="background:var(--sunken);border:1.5px solid var(--border);border-radius:12px;padding:18px 20px;">
+          <div class="between">
+            <div class="row">
+              <h3 id="sg-score-hdr" style="font-size:24px;">ShipGate Confidence: 67/100</h3>
+              <span id="sg-verdict-loz" class="loz loz-hold">HOLD</span>
+            </div>
+            <button id="btn-reeval" class="btn" onclick="applyStage(3)">Re-evaluate</button>
+          </div>
+          <div class="pbar" style="margin:12px 0;">
+            <div id="sg-pbar" class="pbar-fill" style="width:67%;background:var(--red);"></div>
+          </div>
+          <div class="row" style="margin-top:12px;flex-wrap:wrap;">
+            <button id="btn-gen-brief" class="btn btn-primary" onclick="applyStage(2)">Generate Confluence Release Brief</button>
+            <button id="btn-post-comment" class="btn" onclick="showCommentNotice()">Post Gate Comment</button>
+            <button id="btn-resolve-blocker" class="btn btn-green" onclick="applyStage(3)">Simulate: Resolve SHIP-99 → Done</button>
+          </div>
+        </div>
+
+        <div id="panel-notice" class="banner"></div>
+
+        <!-- 6 Deterministic Checks Grid -->
+        <div id="checks-grid" class="check-list"></div>
+      </div>
+
+      <!-- Right: Connected Graph, Confluence Brief & Confidence Drift Chart -->
+      <div style="display:flex;flex-direction:column;gap:18px;">
+        <div class="card">
+          <div class="between" style="margin-bottom:10px;">
+            <h3 style="font-size:18px;">Connected Context: Blockers, Confluence &amp; Teamwork Graph</h3>
+            <span class="loz loz-ship">TWG LIVE GRAPH</span>
+          </div>
+          <div id="blocker-row" style="padding:12px 14px;border-radius:8px;background:var(--red-bg);border:1px solid rgba(201,55,44,0.25);margin-bottom:10px;">
+            <strong style="color:var(--red);">🛑 Open Blocker: SHIP-99</strong> [In Progress · Highest] — Idempotency cache misses tenant prefix under high load
+          </div>
+          <div id="confluence-row" style="padding:12px 14px;border-radius:8px;background:var(--amber-bg);border:1px solid rgba(165,72,0,0.25);margin-bottom:10px;">
+            <strong>⚠️ Confluence Runbook:</strong> None linked yet — click <em>Generate Confluence Release Brief</em> to auto-create via Confluence REST API v2.
+          </div>
+          <div style="padding:12px 14px;border-radius:8px;background:var(--sunken);border:1px solid var(--border);font-size:14px;color:var(--sub);">
+            <strong>Atlassian Teamwork Graph (<code>requestTeamworkGraph</code>):</strong> 4 connected entities indexed for <code>ari:cloud:jira:6a260b0e:issue/10042</code> · Assignee workload: <strong>4 active items (Healthy)</strong>
+          </div>
+        </div>
+
+        <div class="card" style="flex:1;display:flex;flex-direction:column;justify-content:space-between;">
+          <div>
+            <h3 style="font-size:18px;">ShipGate Confidence Drift (Forge KVS History)</h3>
+            <div style="font-size:14px;color:var(--sub);margin-top:4px;">Live evaluations recorded across panel checks &amp; <code>avi:jira:updated:issue</code> background trigger</div>
+          </div>
+          <svg id="drift-svg" width="800" height="230" viewBox="0 0 800 230" style="width:100%;height:auto;margin-top:8px;">
+            <line x1="60" y1="30" x2="760" y2="30" stroke="#EBECF0" stroke-width="1"/>
+            <line x1="60" y1="75" x2="760" y2="75" stroke="#1F845A" stroke-dasharray="6 4" stroke-width="1.5"/>
+            <text x="66" y="70" font-size="12" fill="#1F845A" font-weight="700">SHIP Gate Threshold (80)</text>
+            <line x1="60" y1="130" x2="760" y2="130" stroke="#EBECF0" stroke-width="1"/>
+            <line x1="60" y1="190" x2="760" y2="190" stroke="#DCDFE4" stroke-width="2"/>
+            <text x="20" y="34" font-size="13" fill="#44546F">100</text>
+            <text x="26" y="80" font-size="13" fill="#44546F">80</text>
+            <text x="26" y="135" font-size="13" fill="#44546F">50</text>
+            <text x="34" y="194" font-size="13" fill="#44546F">0</text>
+            <polyline id="drift-line" fill="none" stroke="#0C66E4" stroke-width="4" points="140,83 140,83"/>
+            <circle id="pt1" cx="140" cy="83" r="8" fill="#C9372C"/>
+            <text id="lbl1" x="140" y="214" text-anchor="middle" font-size="13" fill="#172B4D" font-weight="700">#1 Initial (67 · HOLD)</text>
+            <circle id="pt2" cx="430" cy="70" r="8" fill="#C9372C" opacity="0"/>
+            <text id="lbl2" x="430" y="214" text-anchor="middle" font-size="13" fill="#172B4D" font-weight="700" opacity="0">#2 +Confluence Brief (75 · HOLD)</text>
+            <circle id="pt3" cx="710" cy="30" r="9" fill="#1F845A" opacity="0"/>
+            <text id="lbl3" x="710" y="214" text-anchor="middle" font-size="13" fill="#1F845A" font-weight="800" opacity="0">#3 Blocker Done (100 · SHIP)</text>
+          </svg>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- SCENE 3: ROVO AGENT + ATLASSIAN MCP (rovo:mcp) IN CLAUDE CODE / CURSOR -->
+<section id="scene-3" class="scene">
+  <div class="topbar">
+    <div class="topbar-left">
+      <div class="jira-logo" style="color:var(--purple);">✦ Rovo Studio &amp; Atlassian MCP (rovo:mcp)</div>
+    </div>
+    <div class="forge-chip">Bonus Track: Best App with Atlassian MCP + Rovo Agents</div>
+  </div>
+  <div class="main">
+    <div class="mcp-split">
+      <!-- Left: Rovo Commander Agent + Skill -->
+      <div class="card" style="display:flex;flex-direction:column;">
+        <div class="between">
+          <div class="row">
+            <img src="icon.png" width="44" height="44" style="border-radius:10px;"/>
+            <div>
+              <h3 style="font-size:21px;">ShipGate Commander (rovo:agent)</h3>
+              <div style="font-size:14px;color:var(--sub);">Skill: <code>ship-readiness-audit</code> · 5 Forge Actions Connected</div>
+            </div>
+          </div>
+          <span class="loz" style="background:var(--purple-bg);color:var(--purple);">ROVO AGENT</span>
+        </div>
+
+        <div class="chat-msg chat-user">
+          <strong>Release Engineer:</strong> Is <code>SHIP-42</code> ready to deploy to production today? What blockers or missing docs are holding it back?
+        </div>
+
+        <div class="chat-msg" style="flex:1;">
+          <div class="row" style="margin-bottom:10px;">
+            <span class="loz loz-info">TOOL: evaluate-ship-readiness</span>
+            <span class="loz loz-info">TOOL: query-issue-context-graph</span>
+          </div>
+          <p style="margin-bottom:10px;"><strong>Verdict: <span style="color:var(--red);">HOLD (75/100)</span></strong> — Do <strong>not</strong> deploy <code>SHIP-42</code> yet.</p>
+          <p style="margin-bottom:8px;"><strong>Hard Blocker Detected:</strong></p>
+          <ul style="margin-left:22px;margin-bottom:12px;">
+            <li><strong>SHIP-99</strong> [Highest · In Progress]: <em>Idempotency cache misses tenant prefix under high load</em>.</li>
+          </ul>
+          <p style="margin-bottom:8px;"><strong>Verified Signals Passing:</strong></p>
+          <ul style="margin-left:22px;">
+            <li>Confluence Release Readiness Brief linked (Rollback &amp; Test Plan verified, 0d old)</li>
+            <li>Teamwork Graph: 4 connected entities, healthy assignee workload (4 active items)</li>
+            <li>Zero active component P0/P1 incidents in last 14 days</li>
+          </ul>
+          <p style="margin-top:12px;color:var(--blue);font-weight:700;">Recommended next step: Resolve SHIP-99 and re-run <code>evaluate-ship-readiness</code>.</p>
+        </div>
+      </div>
+
+      <!-- Right: Claude Code / Cursor calling rovo:mcp -->
+      <div class="code-dark" style="display:flex;flex-direction:column;justify-content:space-between;">
+        <div>
+          <div class="between" style="margin-bottom:14px;border-bottom:1px solid #24385B;padding-bottom:12px;">
+            <span style="font-weight:800;font-size:18px;color:#FFFFFF;">Atlassian MCP Server (<code>rovo:mcp</code>) → Claude Code / Cursor</span>
+            <span style="color:#79F2C0;font-size:14px;font-weight:700;">5 MCP TOOLS EXPOSED</span>
+          </div>
+<pre style="white-space:pre-wrap;font-size:15px;">
+<span class="c-com"># manifest.yml — Exposing deterministic Forge actions as MCP tools</span>
+<span class="c-key">modules:</span>
+  <span class="c-key">rovo:mcp:</span>
+    - <span class="c-key">key:</span> <span class="c-str">shipgate-mcp</span>
+      <span class="c-key">name:</span> <span class="c-str">ShipGate MCP Server</span>
+      <span class="c-key">tools:</span>
+        - <span class="c-str">evaluate-ship-readiness</span>
+        - <span class="c-str">scan-release-readiness</span>
+        - <span class="c-str">query-issue-context-graph</span>
+        - <span class="c-str">get-shipgate-policy</span>
+        - <span class="c-str">post-shipgate-report</span>
+
+<span class="c-com">// Live IDE Agent pre-merge check: mcp__shipgate__evaluate-ship-readiness({"issueKey": "SHIP-42"})</span>
+{
+  <span class="c-key">"issueKey"</span>: <span class="c-str">"SHIP-42"</span>,
+  <span class="c-key">"score"</span>: <span class="c-num">75</span>,
+  <span class="c-key">"verdict"</span>: <span class="c-red">"HOLD"</span>,
+  <span class="c-key">"openBlockers"</span>: [{ <span class="c-key">"key"</span>: <span class="c-str">"SHIP-99"</span>, <span class="c-key">"priority"</span>: <span class="c-str">"Highest"</span>, <span class="c-key">"status"</span>: <span class="c-str">"In Progress"</span> }],
+  <span class="c-key">"confluenceDocsCount"</span>: <span class="c-num">1</span>,
+  <span class="c-key">"teamworkGraphAvailable"</span>: <span class="c-num">true</span>,
+  <span class="c-key">"recommendedActions"</span>: [<span class="c-str">"Resolve or unlink blocking issue(s): SHIP-99."</span>]
+}
+</pre>
+        </div>
+        <div style="background:#162542;border:1px solid #2E4B7C;border-radius:10px;padding:14px 18px;font-family:-apple-system,sans-serif;font-size:15px;color:#C8DCF7;">
+          <strong>Result:</strong> The AI coding agent halts the release PR merge automatically until <code>SHIP-99</code> is resolved — enforcing the exact same policy inside Jira, Rovo, and the developer's IDE.
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- SCENE 4: PRODUCTION DEPLOYMENT PROOF & CLOSING -->
+<section id="scene-4" class="scene hero">
+  <div>
+    <div class="pill-badge">✓ VERIFIED IN ATLASSIAN FORGE PRODUCTION  ·  READY FOR JUDGES</div>
+    <h2 style="font-size:52px;font-weight:800;margin-top:20px;">100% Runs on Atlassian · Zero External Egress</h2>
+  </div>
+  <div class="proof-grid" style="margin:26px 0;">
+    <div class="code-dark" style="font-size:16px;line-height:1.6;">
+<pre style="white-space:pre-wrap;">
+$ npm run verify
+<span class="term-ok">✓ tsc --noEmit</span>                       (0 errors)
+<span class="term-ok">✓ @forge/manifest FullValidation</span>     (0 errors, 0 warnings)
+<span class="term-ok">✓ vitest run</span>                         (5 test files · 15/15 passed)
+<span class="term-ok">✓ Forge NodeBundler &amp; NativeUI</span>       (backend + 2 UI Kit 2 apps)
+
+$ forge deploy -e production
+Running forge lint...
+<span class="term-ok">No issues found.</span>
+<span class="term-ok">✔ Deployed ShipGate to the production environment.</span>
+
+<span class="c-key">ℹ The version of your app [2.0.0] that was just deployed to</span>
+  <span class="c-key">[production] is eligible for the Runs on Atlassian program.</span>
+</pre>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:18px;justify-content:center;">
+      <div class="hcard">
+        <div class="hcard-bar" style="background:#36B37E;"></div>
+        <h3>30-Second Judge Installation</h3>
+        <p>Public Forge Installation Link enabled for Jira &amp; Confluence. Click <strong>Seed Demo Release Scenario</strong> in the Control Tower to test HOLD → SHIP immediately.</p>
+      </div>
+      <div class="hcard">
+        <div class="hcard-bar" style="background:#388BFF;"></div>
+        <h3>Open Source &amp; Docs</h3>
+        <p><strong>Install:</strong> lukaslabs.top/shipgate/install<br/>
+           <strong>Docs &amp; Privacy:</strong> lukaslabs.top/shipgate<br/>
+           <strong>Source:</strong> github.com/oneguo-boop/codegeist-shipgate</p>
+      </div>
+    </div>
+  </div>
+  <div class="hero-foot">
+    <span><strong>ShipGate</strong> — Build with context. Ship with confidence.</span>
+    <span>Atlassian Codegeist 2026 · Apps for Software Teams · Best App with Atlassian MCP</span>
+  </div>
+</section>
+
+<script>
+let DATA = null;
+
+function renderChecks(report) {
+  const grid = document.getElementById('checks-grid');
+  grid.innerHTML = report.checks.map(c => {
+    const cls = c.status === 'PASS' ? 'loz-ship' : c.status === 'WARN' ? 'loz-caution' : 'loz-hold';
+    const pct = Math.round((c.score / c.maxScore) * 100);
+    const barCol = c.status === 'PASS' ? '#1F845A' : c.status === 'WARN' ? '#E2B203' : '#C9372C';
+    return `<div class="check-box">
+      <div class="between">
+        <div class="row" style="gap:8px;"><span class="loz ${cls}">${c.status}</span><strong style="font-size:15px;">${c.title}</strong></div>
+        <span style="font-weight:700;font-size:14px;color:var(--sub);">${c.score}/${c.maxScore}</span>
+      </div>
+      <div class="pbar" style="height:6px;"><div class="pbar-fill" style="width:${pct}%;background:${barCol};"></div></div>
+      <div style="font-size:13px;color:var(--sub);line-height:1.35;">${c.summary}</div>
+    </div>`;
+  }).join('');
+}
+
+window.showScene = function(n) {
+  document.querySelectorAll('.scene').forEach(s => s.classList.remove('active'));
+  document.getElementById('scene-' + n).classList.add('active');
+};
+
+window.seedDemo = function() {
+  document.getElementById('seed-banner').classList.add('show');
+};
+
+window.showCommentNotice = function() {
+  const n = document.getElementById('panel-notice');
+  n.textContent = '✓ Posted ShipGate ADF readiness summary table comment to SHIP-42.';
+  n.classList.add('show');
+};
+
+window.applyStage = function(stageNum) {
+  if (!DATA) return;
+  const rep = stageNum === 1 ? DATA.stage1 : stageNum === 2 ? DATA.stage2 : DATA.stage3;
+  document.getElementById('sg-score-hdr').textContent = `ShipGate Confidence: ${rep.score}/100`;
+  const loz = document.getElementById('sg-verdict-loz');
+  loz.textContent = rep.effectiveVerdict;
+  loz.className = 'loz ' + (rep.effectiveVerdict === 'SHIP' ? 'loz-ship' : rep.effectiveVerdict === 'CAUTION' ? 'loz-caution' : 'loz-hold');
+  const pb = document.getElementById('sg-pbar');
+  pb.style.width = rep.score + '%';
+  pb.style.background = rep.effectiveVerdict === 'SHIP' ? '#1F845A' : '#C9372C';
+  renderChecks(rep);
+
+  const notice = document.getElementById('panel-notice');
+  const confRow = document.getElementById('confluence-row');
+  const blockRow = document.getElementById('blocker-row');
+
+  if (stageNum === 1) {
+    notice.classList.remove('show');
+  } else if (stageNum === 2) {
+    notice.textContent = '✓ Created & linked Confluence Release Brief (Storage Format XHTML) via Confluence REST API v2. Score rose 67 → 75 (still HOLD due to open P1 blocker SHIP-99).';
+    notice.classList.add('show');
+    confRow.style.background = '#DCFFF1';
+    confRow.style.borderColor = 'rgba(31,132,90,0.3)';
+    confRow.innerHTML = `<strong style="color:#1F845A;">✓ Confluence Runbook Linked:</strong> ${DATA.briefTitle} · <strong>Rollback Plan ✓ · Test Plan ✓ · 0d old</strong>`;
+    document.getElementById('drift-line').setAttribute('points', '140,83 430,70');
+    document.getElementById('pt2').setAttribute('opacity', '1');
+    document.getElementById('lbl2').setAttribute('opacity', '1');
+  } else if (stageNum === 3) {
+    notice.textContent = '✓ Blocker SHIP-99 resolved! All 6 deterministic context checks PASS — ShipGate flipped SHIP-42 from HOLD to SHIP (100/100).';
+    notice.classList.add('show');
+    blockRow.style.background = '#DCFFF1';
+    blockRow.style.borderColor = 'rgba(31,132,90,0.3)';
+    blockRow.innerHTML = '<strong style="color:#1F845A;">✓ Zero Open Blockers:</strong> SHIP-99 transitioned to Done · SHIP-38 Done';
+    confRow.style.background = '#DCFFF1';
+    confRow.style.borderColor = 'rgba(31,132,90,0.3)';
+    confRow.innerHTML = `<strong style="color:#1F845A;">✓ Confluence Runbook Linked:</strong> ${DATA.briefTitle} · <strong>Rollback Plan ✓ · Test Plan ✓ · 0d old</strong>`;
+    document.getElementById('drift-line').setAttribute('points', '140,83 430,70 710,30');
+    document.getElementById('pt2').setAttribute('opacity', '1');
+    document.getElementById('lbl2').setAttribute('opacity', '1');
+    document.getElementById('pt3').setAttribute('opacity', '1');
+    document.getElementById('lbl3').setAttribute('opacity', '1');
+  }
+};
+
+window.initDemo = function(data) {
+  DATA = data;
+  window.applyStage(1);
+};
+</script>
+</body>
+</html>

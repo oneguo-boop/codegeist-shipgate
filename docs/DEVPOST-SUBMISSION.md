@@ -4,8 +4,10 @@
 **ShipGate — Context-Aware Release Confidence Engine**
 
 ## Live Links & Identifiers
+- **Demo Video (Public YouTube)**: `https://youtu.be/NSRqouGvK74`
 - **Atlassian Forge App ID**: `ari:cloud:ecosystem::app/6a260b0e-b19d-436e-b889-b779033ef511`
 - **Runs on Atlassian Eligible**: Yes (Production v2.0.0 deployed Dec 1, 2026 — zero external egress)
+- **Quick Judge Install Redirect**: `https://lukaslabs.top/shipgate/install`
 - **Judge Installation Link (Jira + Confluence)**: `https://developer.atlassian.com/console/install/6a260b0e-b19d-436e-b889-b779033ef511?signature=AYABeB6oNhPApJRGTcMFN%2BbR0PAAAAADAAdhd3Mta21zAEthcm46YXdzOmttczp1cy13ZXN0LTI6NzA5NTg3ODM1MjQzOmtleS83MDVlZDY3MC1mNTdjLTQxYjUtOWY5Yi1lM2YyZGNjMTQ2ZTcAuAECAQB4CxqLTo9l4lqXuFjNim1xJM%2Bp%2F3TVP9xHS2BrU5DRRucBJaxfdnBihdrojA2oA%2FXbKgAAAH4wfAYJKoZIhvcNAQcGoG8wbQIBADBoBgkqhkiG9w0BBwEwHgYJYIZIAWUDBAEuMBEEDIeJTQjjOjPjWIrn1AIBEIA7tYQ3w%2BE%2F5837gAvVU8l27nDw1Z4eKh9X8REgzKi%2BxNE2JvqL3hGJ6SGrpDSZri8%2Bt5c1kCdgguxmdawAB2F3cy1rbXMAS2Fybjphd3M6a21zOmV1LXdlc3QtMTo3MDk1ODc4MzUyNDM6a2V5LzQ2MzBjZTZiLTAwYzMtNGRlMi04NzdiLTYyN2UyMDYwZTVjYwC4AQICAHi9bVMAkme4qVQX1fQHo6ePw3H40A7cGfz7yrmSfBWMXgFISnUQ7Y2EvWt%2BkkBaZk28AAAAfjB8BgkqhkiG9w0BBwagbzBtAgEAMGgGCSqGSIb3DQEHATAeBglghkgBZQMEAS4wEQQMtFIesr5DM1q3HkNZAgEQgDv5bXCRmZ0JkzqaBO49eHaKmcdmRjQdDesQwlHokiiYPRD5JCcmay2UKPRMKgGkToObXNUGjsLKR9Hf8wAHYXdzLWttcwBLYXJuOmF3czprbXM6dXMtZWFzdC0xOjcwOTU4NzgzNTI0MzprZXkvNmMxMjBiYTAtNGNkNS00OTg1LWI4MmUtNDBhMDQ5NTJjYzU3ALgBAgIAeDYASx0XCjkny4iLV6vz%2BKtEGSGT6kdt0QRpkn6D%2FlVEAVYdKsdFmoIsIMBzjNaxC1gAAAB%2BMHwGCSqGSIb3DQEHBqBvMG0CAQAwaAYJKoZIhvcNAQcBMB4GCWCGSAFlAwQBLjARBAwD3CNjYKq72Cxd%2FdECARCAO4G9KyKOUbUFw7beDssYZ7xSyWIwtuvXr%2BR17yIH91mVxovR9SNwjWHH3R6rt59zv8%2BMbZ9YoptfwlsAAgAAAAAMAAAQAAAAAAAAAAAAAAAAANo25xOhOym7oGMAztN2vjb%2F%2F%2F%2F%2FAAAAAQAAAAAAAAAAAAAAAQAAADLc9U5H7KKixctWzIffPHr7Snz1Rv4ZhgueRbQSnMbxsPRXvDRHGMMe%2BP%2Bk4%2Bems70NmtFgbLRcLs3Nj1oSVwbtLqo%3D&product=jira&product=confluence`
 - **Public GitHub Repository**: `https://github.com/oneguo-boop/codegeist-shipgate`
 - **Product, Privacy & Support Page**: `https://lukaslabs.top/shipgate/`
@@ -17,11 +19,8 @@ Context-aware release gates for Jira, Rovo Agents & MCP.
 ## Primary Track
 **Apps for Software Teams**
 
-## Bonus Prize Categories Targeted (ALL 4!)
-1. **Best App with Atlassian MCP** (`rovo:mcp` module `shipgate-mcp` exposing 5 Forge actions as MCP tools)
-2. **Best Agents – Rovo / Assignable Agents** (`rovo:agent` `ShipGate Commander` + `rovo:skill` `ship-readiness-audit` + 5 reusable `action` modules)
-3. **Best Apps with Teamwork Graph Integration** (`api.asUser().requestTeamworkGraph()` querying `jiraWorkItem` and `atlassianUserAssignedJiraWorkItems` with per-object `read:graph:*` scopes)
-4. **Best Marketplace Published App** (100% **Runs on Atlassian** compliant Forge app submitted to Atlassian Marketplace — insert listing URL / Marketplace review ticket ID here after submission)
+## Selected Bonus Prize Category
+**Best App with Atlassian MCP** (`rovo:mcp` module `shipgate-mcp` exposing 5 deterministic Forge actions as MCP tools — paired natively with `rovo:agent` `ShipGate Commander`, `rovo:skill` `ship-readiness-audit`, and live Atlassian Teamwork Graph integration via `requestTeamworkGraph`).
 
 ---
 
