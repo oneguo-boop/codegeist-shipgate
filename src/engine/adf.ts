@@ -191,7 +191,35 @@ export function buildGateCommentAdf(report: ShipGateReport): Record<string, unkn
     },
   ];
 
-  if (report.recommendedActions.length > 0) {
+  if (report.remediationPlan?.minimumPathToShip?.length > 0) {
+    content.push({
+      type: 'heading',
+      attrs: { level: 4 },
+      content: [
+        {
+          type: 'text',
+          text: `Fastest Path to SHIP (${report.score} -> ${report.remediationPlan.projectedScoreAfterPath}/100)`,
+        },
+      ],
+    });
+    content.push({
+      type: 'orderedList',
+      content: report.remediationPlan.minimumPathToShip.map((step) => ({
+        type: 'listItem',
+        content: [
+          {
+            type: 'paragraph',
+            content: [
+              {
+                type: 'text',
+                text: `${step.title} (${step.scoreBefore} -> ${step.scoreAfter}, +${step.delta} pts, ${step.verdictAfter})`,
+              },
+            ],
+          },
+        ],
+      })),
+    });
+  } else if (report.recommendedActions.length > 0) {
     content.push({
       type: 'heading',
       attrs: { level: 4 },

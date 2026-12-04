@@ -43,6 +43,7 @@ modules:
         waiver unless the user explicitly confirms.
       conversationStarters:
         - Is this Jira issue ready to ship?
+        - What is the fastest path to get this issue to SHIP?
         - Audit release risks across our project
         - What blockers or missing runbooks are holding back this release?
         - Show the active ShipGate release policy and score drift history
@@ -50,6 +51,7 @@ modules:
         - evaluate-ship-readiness
         - scan-release-readiness
         - query-issue-context-graph
+        - simulate-ship-remediation
         - get-shipgate-policy
         - post-shipgate-report
       skills:
@@ -64,6 +66,7 @@ modules:
           - evaluate-ship-readiness
           - scan-release-readiness
           - query-issue-context-graph
+          - simulate-ship-remediation
           - get-shipgate-policy
           - post-shipgate-report
 
@@ -74,6 +77,7 @@ modules:
         - evaluate-ship-readiness
         - scan-release-readiness
         - query-issue-context-graph
+        - simulate-ship-remediation
         - get-shipgate-policy
         - post-shipgate-report
 
@@ -159,6 +163,47 @@ modules:
           description: Optional justification (at least 6 chars) to record a 72-hour
             release waiver before posting.
 
+    - key: simulate-ship-remediation
+      name: Simulate Path to SHIP (What-If)
+      function: simulate-remediation-fn
+      actionVerb: GET
+      description: Runs a read-only counterfactual simulation for a Jira issue,
+        returning exact point deltas, projected SHIP/CAUTION/HOLD verdict under
+        hypothetical fixes, and the shortest cumulative remediation path to SHIP.
+      inputs:
+        issueKey:
+          title: Jira Issue Key
+          type: string
+          description: The Jira issue key to simulate remediation for, for example PROJ-42.
+        resolveBlockers:
+          title: Assume Open Blockers Resolved
+          type: boolean
+          description: Optional What-If flag assuming all linked blocking issues are closed.
+        addConfluenceBrief:
+          title: Assume Confluence Runbook Linked
+          type: boolean
+          description: Optional What-If flag assuming a fresh Confluence Release Brief with rollback plan is linked.
+        resolveIncidents:
+          title: Assume Component Incidents Resolved
+          type: boolean
+          description: Optional What-If flag assuming active component bugs/incidents are triaged.
+        completeSpec:
+          title: Assume Spec & Checklists Complete
+          type: boolean
+          description: Optional What-If flag assuming Acceptance Criteria and checklists are complete.
+        satisfyPolicy:
+          title: Assume Team Policy Satisfied
+          type: boolean
+          description: Optional What-If flag assuming release owner and required labels are present.
+        rebalanceWorkload:
+          title: Assume Workload Rebalanced
+          type: boolean
+          description: Optional What-If flag assuming overloaded Teamwork Graph workload is mitigated.
+        applyWaiver:
+          title: Assume 72h Waiver Applied
+          type: boolean
+          description: Optional What-If flag testing whether an auditable waiver would elevate CAUTION to SHIP (never bypasses hard blockers).
+
   trigger:
     - key: shipgate-issue-trigger
       function: issue-trigger-fn
@@ -178,6 +223,8 @@ modules:
       handler: index.getShipGatePolicyAction
     - key: post-report-fn
       handler: index.postShipGateReportAction
+    - key: simulate-remediation-fn
+      handler: index.simulateShipRemediationAction
     - key: issue-trigger-fn
       handler: index.handleIssueUpdatedTrigger
 

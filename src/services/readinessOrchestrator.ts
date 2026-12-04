@@ -1,5 +1,9 @@
 import type {
+  CheckId,
+  CounterfactualAssumptions,
+  CounterfactualSimulationResult,
   GateVerdict,
+  PillarHealthSummary,
   ProjectReleaseSummary,
   ReleaseWaiver,
   ScoreSnapshot,
@@ -8,6 +12,7 @@ import type {
 } from '../types/shipgate';
 import { buildGateCommentAdf } from '../engine/adf';
 import { evaluateReleaseReadiness } from '../engine/evaluator';
+import { simulateCounterfactualReadiness } from '../engine/simulator';
 import type { JiraServicePort } from './jiraClient';
 import type { ConfluenceServicePort } from './confluenceClient';
 import type { TeamworkGraphPort } from './teamworkGraphClient';
@@ -85,6 +90,43 @@ export class ReadinessOrchestrator {
     return report;
   }
 
+  async simulateRemediation(params: {
+    issueKey: string;
+    cloudId?: string;
+    assumptions?: CounterfactualAssumptions;
+    useAppAuth?: boolean;
+  }): Promise<CounterfactualSimulationResult> {
+    const projectKey = extractProjectKey(params.issueKey);
+    const [rawIssue, policy, waiver, existingHistory] = await Promise.all([
+      this.deps.jira.fetchIssueInput(params.issueKey, { useAppAuth: params.useAppAuth }),
+      this.deps.storage.getPolicy(projectKey),
+      this.deps.storage.getWaiver(params.issueKey),
+      this.deps.storage.getHistory(params.issueKey),
+    ]);
+
+    const [enrichedDocs, twgSignal] = await Promise.all([
+      this.deps.confluence.enrichConfluenceDocs(rawIssue.remoteDocs, params.useAppAuth),
+      this.deps.teamworkGraph.fetchIssueContext({
+        cloudId: params.cloudId,
+        issueId: rawIssue.id,
+        assigneeAccountId: rawIssue.assigneeAccountId,
+        useAppAuth: params.useAppAuth,
+      }),
+    ]);
+
+    const issue = { ...rawIssue, remoteDocs: enrichedDocs };
+    return simulateCounterfactualReadiness(
+      {
+        issue,
+        teamworkGraph: twgSignal,
+        policy,
+        waiver,
+        history: existingHistory,
+      },
+      params.assumptions ?? {}
+    );
+  }
+
   async scanProjectRelease(params: {
     projectKey: string;
     cloudId?: string;
@@ -135,6 +177,39 @@ export class ReadinessOrchestrator {
     // Sort highest risk first so release managers see blockers immediately
     const sorted = [...reports].sort((a, b) => a.score - b.score);
 
+    const pillarOrder: CheckId[] = [
+      'blockers',
+      'spec_completeness',
+      'confluence_runbook',
+      'teamwork_graph',
+      'incident_risk',
+      'team_policy',
+    ];
+    const pillarHealth: PillarHealthSummary[] =
+      reports.length === 0
+        ? []
+        : pillarOrder.map((pillarId) => {
+            const matching = reports
+              .map((r) => r.checks.find((c) => c.id === pillarId))
+              .filter((c): c is NonNullable<typeof c> => Boolean(c));
+            const title = matching[0]?.title ?? pillarId;
+            const maxScore = matching[0]?.maxScore ?? 10;
+            const avg =
+              matching.length > 0
+                ? matching.reduce((acc, c) => acc + c.score, 0) / matching.length
+                : maxScore;
+            const healthPct = maxScore > 0 ? Math.round((avg / maxScore) * 100) : 100;
+            return {
+              id: pillarId,
+              title,
+              averageScore: Math.round(avg * 10) / 10,
+              maxScore,
+              healthPct,
+              failingCount: matching.filter((c) => c.status === 'FAIL').length,
+              warningCount: matching.filter((c) => c.status === 'WARN').length,
+            };
+          });
+
     return {
       projectKey,
       evaluatedAt: new Date().toISOString(),
@@ -144,6 +219,7 @@ export class ReadinessOrchestrator {
       holdCount,
       averageScore,
       releaseVerdict,
+      pillarHealth,
       items: sorted.map((r) => {
         const worstCheck =
           r.checks.find((c) => c.status === 'FAIL') ??

@@ -4,10 +4,13 @@ import ForgeReconciler, {
   Box,
   Button,
   ButtonGroup,
+  Code,
+  CodeBlock,
   DonutChart,
   DynamicTable,
   EmptyState,
   Heading,
+  HorizontalBarChart,
   Inline,
   Label,
   Lozenge,
@@ -26,6 +29,7 @@ import ForgeReconciler, {
   useProductContext,
 } from '@forge/react';
 import { invokeData } from './bridge';
+import { POLICY_PRESETS, type PolicyPresetId } from '../engine/policy';
 import type { GateVerdict, ProjectReleaseSummary, TeamPolicy } from '../types/shipgate';
 import type { AuditLogEntry } from '../services/storageService';
 
@@ -57,6 +61,7 @@ const ProjectControlTowerApp = () => {
   const [summary, setSummary] = useState<ProjectReleaseSummary | null>(null);
   const [auditLog, setAuditLog] = useState<AuditLogEntry[]>([]);
   const [fixVersion, setFixVersion] = useState<string>('');
+  const [verdictFilter, setVerdictFilter] = useState<'ALL' | GateVerdict>('ALL');
   const [loading, setLoading] = useState<boolean>(true);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -123,6 +128,15 @@ const ProjectControlTowerApp = () => {
     }
   };
 
+  const handleApplyPreset = (presetId: PolicyPresetId) => {
+    const preset = POLICY_PRESETS[presetId];
+    setPolicyDraft({ ...preset.policy, requiredLabels: [...preset.policy.requiredLabels] });
+    setLabelsInput(preset.policy.requiredLabels.join(', '));
+    setNotice(
+      `Loaded "${preset.name}" preset into policy draft. Click "Save Policy to Forge KVS" to apply.`
+    );
+  };
+
   const handleSeedDemo = async () => {
     if (!projectKey) return;
     setBusy('seed');
@@ -158,6 +172,20 @@ const ProjectControlTowerApp = () => {
       ].filter((d) => d.count > 0)
     : [];
 
+  const pillarBarData = (summary?.pillarHealth ?? []).map((p) => ({
+    pillar: p.title.replace(' & ', ' / '),
+    healthPct: p.healthPct,
+  }));
+
+  const weakestPillar =
+    summary && summary.pillarHealth && summary.pillarHealth.length > 0
+      ? [...summary.pillarHealth].sort((a, b) => a.healthPct - b.healthPct)[0]
+      : null;
+
+  const filteredItems = (summary?.items ?? []).filter((item) =>
+    verdictFilter === 'ALL' ? true : item.effectiveVerdict === verdictFilter
+  );
+
   const queueHead = {
     cells: [
       { key: 'issue', content: 'Issue', isSortable: true },
@@ -169,7 +197,7 @@ const ProjectControlTowerApp = () => {
     ],
   };
 
-  const queueRows = (summary?.items ?? []).map((item) => ({
+  const queueRows = filteredItems.map((item) => ({
     key: item.issueKey,
     cells: [
       {
@@ -223,6 +251,28 @@ const ProjectControlTowerApp = () => {
     ],
   }));
 
+  const mcpProjectSnippet = JSON.stringify(
+    {
+      server: 'shipgate-mcp',
+      tools: [
+        {
+          tool: 'scan-release-readiness',
+          arguments: { projectKey, fixVersion: fixVersion || undefined, maxResults: 20 },
+        },
+        {
+          tool: 'simulate-ship-remediation',
+          arguments: {
+            issueKey: summary?.items[0]?.issueKey ?? `${projectKey}-1`,
+            resolveBlockers: true,
+            addConfluenceBrief: true,
+          },
+        },
+      ],
+    },
+    null,
+    2
+  );
+
   return (
     <Stack space="space.250">
       {/* Header Bar */}
@@ -239,7 +289,8 @@ const ProjectControlTowerApp = () => {
                 ) : null}
               </Inline>
               <Text size="small">
-                Context-aware release gating powered by Jira, Confluence, Atlassian Teamwork Graph, Rovo Agents, and Atlassian MCP.
+                Context-aware release gating powered by Jira, Confluence, Atlassian Teamwork Graph,
+                Rovo Agents, and 6 native Atlassian MCP tools.
               </Text>
             </Stack>
 
@@ -247,11 +298,7 @@ const ProjectControlTowerApp = () => {
               <Button isDisabled={busy !== null} onClick={() => loadTower()}>
                 Refresh Scan
               </Button>
-              <Button
-                appearance="primary"
-                isDisabled={busy !== null}
-                onClick={handleSeedDemo}
-              >
+              <Button appearance="primary" isDisabled={busy !== null} onClick={handleSeedDemo}>
                 {busy === 'seed' ? 'Seeding Demo...' : 'Seed Demo Release Scenario'}
               </Button>
             </ButtonGroup>
@@ -284,7 +331,7 @@ const ProjectControlTowerApp = () => {
         </SectionMessage>
       ) : null}
 
-      {/* Summary KPIs + Donut */}
+      {/* Summary KPIs + Donut + Systemic 6-Pillar Bottleneck Chart */}
       {summary ? (
         <Box xcss={cardStyle}>
           <Stack space="space.200">
@@ -327,6 +374,19 @@ const ProjectControlTowerApp = () => {
               ariaLabel="Average release confidence"
             />
 
+            {weakestPillar && weakestPillar.healthPct < 85 ? (
+              <SectionMessage
+                appearance={weakestPillar.failingCount > 0 ? 'warning' : 'information'}
+                title={`Systemic Release Bottleneck: ${weakestPillar.title} (${weakestPillar.healthPct}% avg health)`}
+              >
+                <Text>
+                  Across {summary.totalIssues} open issue(s), {weakestPillar.failingCount} FAIL and{' '}
+                  {weakestPillar.warningCount} WARN signals stem from {weakestPillar.title} (avg{' '}
+                  {weakestPillar.averageScore}/{weakestPillar.maxScore} pts).
+                </Text>
+              </SectionMessage>
+            ) : null}
+
             {donutData.length > 0 ? (
               <DonutChart
                 data={donutData}
@@ -335,8 +395,19 @@ const ProjectControlTowerApp = () => {
                 labelAccessor="verdict"
                 title="Release Gate Distribution"
                 subtitle={`Scanned ${summary.totalIssues} open issue(s) in ${projectKey}`}
-                height={240}
+                height={220}
                 showMarkLabels
+              />
+            ) : null}
+
+            {pillarBarData.length > 0 ? (
+              <HorizontalBarChart
+                data={pillarBarData}
+                xAccessor="pillar"
+                yAccessor="healthPct"
+                title="6-Pillar Release Health Breakdown (%)"
+                subtitle="Average score percentage per context pillar across open issues"
+                height={240}
               />
             ) : null}
           </Stack>
@@ -349,29 +420,74 @@ const ProjectControlTowerApp = () => {
           <Tab>Release Queue ({summary?.totalIssues ?? 0})</Tab>
           <Tab>Release Gate Policy</Tab>
           <Tab>Audit Trail ({auditLog.length})</Tab>
+          <Tab>Rovo &amp; MCP Server</Tab>
         </TabList>
 
         <TabPanel>
           <Box paddingBlockStart="space.200">
-            {summary && summary.items.length > 0 ? (
-              <DynamicTable
-                head={queueHead}
-                rows={queueRows}
-                rowsPerPage={10}
-                defaultSortKey="score"
-                defaultSortOrder="ASC"
-              />
-            ) : (
-              <EmptyState
-                header="No open issues in scope"
-                description="Create issues in this project or click 'Seed Demo Release Scenario' above to instantly test a realistic HOLD -> Fix -> SHIP release gate."
-                primaryAction={
-                  <Button appearance="primary" onClick={handleSeedDemo}>
-                    Seed Demo Release Scenario
-                  </Button>
-                }
-              />
-            )}
+            <Stack space="space.150">
+              {summary && summary.items.length > 0 ? (
+                <>
+                  <Inline space="space.100" alignBlock="center">
+                    <Text size="small" weight="semibold">
+                      Quick Filter:
+                    </Text>
+                    <ButtonGroup>
+                      <Button
+                        appearance={verdictFilter === 'ALL' ? 'primary' : 'default'}
+                        onClick={() => setVerdictFilter('ALL')}
+                      >
+                        All ({summary.totalIssues})
+                      </Button>
+                      <Button
+                        appearance={verdictFilter === 'HOLD' ? 'primary' : 'default'}
+                        onClick={() => setVerdictFilter('HOLD')}
+                      >
+                        HOLD ({summary.holdCount})
+                      </Button>
+                      <Button
+                        appearance={verdictFilter === 'CAUTION' ? 'primary' : 'default'}
+                        onClick={() => setVerdictFilter('CAUTION')}
+                      >
+                        CAUTION ({summary.cautionCount})
+                      </Button>
+                      <Button
+                        appearance={verdictFilter === 'SHIP' ? 'primary' : 'default'}
+                        onClick={() => setVerdictFilter('SHIP')}
+                      >
+                        SHIP ({summary.shipCount})
+                      </Button>
+                    </ButtonGroup>
+                  </Inline>
+
+                  {filteredItems.length > 0 ? (
+                    <DynamicTable
+                      head={queueHead}
+                      rows={queueRows}
+                      rowsPerPage={10}
+                      defaultSortKey="score"
+                      defaultSortOrder="ASC"
+                    />
+                  ) : (
+                    <Box xcss={statBoxStyle}>
+                      <Text size="small">
+                        No open issues currently match the {verdictFilter} gate filter.
+                      </Text>
+                    </Box>
+                  )}
+                </>
+              ) : (
+                <EmptyState
+                  header="No open issues in scope"
+                  description="Create issues in this project or click 'Seed Demo Release Scenario' above to instantly test a realistic HOLD -> Fix -> SHIP release gate."
+                  primaryAction={
+                    <Button appearance="primary" onClick={handleSeedDemo}>
+                      Seed Demo Release Scenario
+                    </Button>
+                  }
+                />
+              )}
+            </Stack>
           </Box>
         </TabPanel>
 
@@ -382,8 +498,28 @@ const ProjectControlTowerApp = () => {
                 <Stack space="space.150">
                   <Heading as="h3">Team Release Policy ({projectKey})</Heading>
                   <Text size="small">
-                    All rules are enforced consistently across the Jira Issue Panel, Rovo Agent, Background Trigger, and Atlassian MCP tools.
+                    All rules are enforced consistently across the Jira Issue Panel, Rovo Agent,
+                    Background Trigger, and Atlassian MCP tools.
                   </Text>
+
+                  <Box xcss={statBoxStyle}>
+                    <Stack space="space.075">
+                      <Text size="small" weight="semibold">
+                        One-Click Governance Presets:
+                      </Text>
+                      <ButtonGroup>
+                        <Button onClick={() => handleApplyPreset('balanced')}>
+                          Balanced Engineering
+                        </Button>
+                        <Button onClick={() => handleApplyPreset('strict_enterprise')}>
+                          Strict Production / SOC2
+                        </Button>
+                        <Button onClick={() => handleApplyPreset('fast_canary')}>
+                          Fast Canary / Feature-Flagged
+                        </Button>
+                      </ButtonGroup>
+                    </Stack>
+                  </Box>
 
                   <Inline space="space.200">
                     <Box>
@@ -415,7 +551,9 @@ const ProjectControlTowerApp = () => {
                   </Inline>
 
                   <Box>
-                    <Label labelFor="requiredLabels">Required Release Labels (comma-separated, optional)</Label>
+                    <Label labelFor="requiredLabels">
+                      Required Release Labels (comma-separated, optional)
+                    </Label>
                     <Textfield
                       id="requiredLabels"
                       placeholder="e.g. qa-signed-off, security-reviewed"
@@ -468,7 +606,8 @@ const ProjectControlTowerApp = () => {
                       }
                     />
                     <Label labelFor="requireConfluenceRunbook">
-                      Require a linked Confluence Release Runbook (FAIL instead of WARN when missing)
+                      Require a linked Confluence Release Runbook (FAIL instead of WARN when
+                      missing)
                     </Label>
                   </Inline>
 
@@ -539,6 +678,49 @@ const ProjectControlTowerApp = () => {
                 ))
               )}
             </Stack>
+          </Box>
+        </TabPanel>
+
+        <TabPanel>
+          <Box paddingBlockStart="space.200">
+            <Box xcss={cardStyle}>
+              <Stack space="space.150">
+                <Heading as="h3">Atlassian MCP Server (rovo:mcp) &amp; Rovo Commander</Heading>
+                <Text size="small">
+                  ShipGate exposes 6 deterministic Forge actions natively to{' '}
+                  <Code>ShipGate Commander</Code> (Rovo Agent + <Code>ship-readiness-audit</Code>{' '}
+                  Skill) and external coding agents (Claude Code, Cursor, Rovo Studio) via{' '}
+                  <Code>shipgate-mcp</Code> with zero external egress:
+                </Text>
+                <Stack space="space.050">
+                  <Text size="small">
+                    1. <Code>evaluate-ship-readiness</Code> — single-issue 6-pillar gate +
+                    remediation plan
+                  </Text>
+                  <Text size="small">
+                    2. <Code>simulate-ship-remediation</Code> — read-only What-If counterfactual
+                    simulator
+                  </Text>
+                  <Text size="small">
+                    3. <Code>scan-release-readiness</Code> — project / fixVersion audit + 6-pillar
+                    bottleneck health
+                  </Text>
+                  <Text size="small">
+                    4. <Code>query-issue-context-graph</Code> — Jira blockers + Confluence runbooks
+                    + Teamwork Graph entities
+                  </Text>
+                  <Text size="small">
+                    5. <Code>get-shipgate-policy</Code> — active Forge KVS policy, drift history
+                    &amp; audit trail
+                  </Text>
+                  <Text size="small">
+                    6. <Code>post-shipgate-report</Code> — formatted ADF readiness table comment +
+                    optional 72h waiver
+                  </Text>
+                </Stack>
+                <CodeBlock language="json" text={mcpProjectSnippet} shouldWrapLongLines />
+              </Stack>
+            </Box>
           </Box>
         </TabPanel>
       </Tabs>

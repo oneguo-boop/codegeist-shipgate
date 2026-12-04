@@ -141,4 +141,19 @@ resolver.define('seedDemoScenario', async ({ payload, context }) => {
   return orchestrator.seedDemo(projectKey);
 });
 
+resolver.define('simulateRemediation', async ({ payload, context }) => {
+  const issueKey = String(
+    payload?.issueKey ?? (context as any)?.extension?.issue?.key ?? ''
+  ).trim();
+  if (!issueKey) {
+    throw new Error('Missing issueKey.');
+  }
+  const cloudId = (context as any)?.cloudId as string | undefined;
+  return orchestrator.simulateRemediation({
+    issueKey,
+    cloudId,
+    assumptions: (payload?.assumptions ?? {}) as Record<string, boolean>,
+  });
+});
+
 export const resolverHandler = resolver.getDefinitions();

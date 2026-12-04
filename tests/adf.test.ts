@@ -103,6 +103,43 @@ describe('ADF spec extraction & comment builder', () => {
     const table = content.find((c) => c.type === 'table');
     expect(table).toBeDefined();
     expect((table?.content as unknown[]).length).toBe(7); // 1 header + 6 checks
+    expect(content.some((c) => c.type === 'orderedList')).toBe(true);
+  });
+
+  it('emits bulletList recommended actions when issue is already SHIP with minor warnings', () => {
+    const issue: JiraIssueInput = {
+      id: '10002',
+      key: 'ENG-43',
+      summary: 'Ready feature with minor Confluence warning',
+      descriptionAdf:
+        'Context: Adds cached pricing lookup across storefront services with rollback plan and full test plan. ' +
+        'Acceptance Criteria: Given cache miss, When service queries DB, Then response populates cache.',
+      statusName: 'Ready',
+      statusCategoryKey: 'indeterminate',
+      priorityName: 'Medium',
+      issueTypeName: 'Story',
+      assigneeDisplayName: 'Ada Lovelace',
+      labels: [],
+      components: ['pricing'],
+      fixVersions: ['v2.4.0'],
+      linkedIssues: [],
+      remoteDocs: [],
+      recentRelatedIncidents: [],
+    };
+    const twg: TeamworkGraphSignal = {
+      available: true,
+      linkedObjectsCount: 2,
+      assigneeActiveItemsCount: 3,
+      connectedEntities: [],
+    };
+    const report = evaluateReleaseReadiness({
+      issue,
+      teamworkGraph: twg,
+      nowIso: '2026-12-04T02:00:00.000Z',
+    });
+    expect(report.effectiveVerdict).toBe('SHIP');
+    const adf = buildGateCommentAdf(report);
+    const content = adf.content as Array<{ type: string }>;
     expect(content.some((c) => c.type === 'bulletList')).toBe(true);
   });
 });

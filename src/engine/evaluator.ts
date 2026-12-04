@@ -10,6 +10,8 @@ import type {
 } from '../types/shipgate';
 import { extractSpecSignals } from './adf';
 import { normalizePolicy } from './policy';
+import { buildRemediationPlan } from './simulator';
+import { classifyWorkloadRisk } from './teamworkMetrics';
 
 const HIGH_PRIORITY_NAMES = new Set(['highest', 'blocker', 'critical', 'p0', 'p1', 'high']);
 
@@ -27,17 +29,13 @@ export interface EvaluateOptions {
   nowIso?: string;
 }
 
+export type CoreShipGateReport = Omit<ShipGateReport, 'remediationPlan'>;
+
 /**
- * Pure, deterministic 6-pillar release confidence evaluator.
- * Total max score = 100 across 6 context pillars:
- *   1. Blockers & Dependencies        (25 pts)
- *   2. Spec & Acceptance Criteria     (20 pts)
- *   3. Confluence Spec & Runbook      (20 pts)
- *   4. Teamwork Graph Context         (10 pts)
- *   5. Incident & Regression Risk     (15 pts)
- *   6. Team Policy & Ownership        (10 pts)
+ * Core deterministic 6-pillar release confidence evaluator without remediation plan expansion.
+ * Used internally by both `evaluateReleaseReadiness` and the counterfactual `simulator.ts`.
  */
-export function evaluateReleaseReadiness(opts: EvaluateOptions): ShipGateReport {
+export function evaluateReleaseReadinessCore(opts: EvaluateOptions): CoreShipGateReport {
   const policy = normalizePolicy(opts.policy);
   const { issue, teamworkGraph } = opts;
   const evaluatedAt = opts.nowIso ?? new Date().toISOString();
@@ -141,6 +139,25 @@ export function evaluateReleaseReadiness(opts: EvaluateOptions): ShipGateReport 
     recommendedActions,
     history: opts.history ?? [],
     policyUsed: policy,
+  };
+}
+
+/**
+ * Pure, deterministic 6-pillar release confidence evaluator + exact counterfactual Remediation Plan.
+ * Total max score = 100 across 6 context pillars:
+ *   1. Blockers & Dependencies        (25 pts)
+ *   2. Spec & Acceptance Criteria     (20 pts)
+ *   3. Confluence Spec & Runbook      (20 pts)
+ *   4. Teamwork Graph Context         (10 pts)
+ *   5. Incident & Regression Risk     (15 pts)
+ *   6. Team Policy & Ownership        (10 pts)
+ */
+export function evaluateReleaseReadiness(opts: EvaluateOptions): ShipGateReport {
+  const core = evaluateReleaseReadinessCore(opts);
+  const remediationPlan = buildRemediationPlan(opts, core);
+  return {
+    ...core,
+    remediationPlan,
   };
 }
 
@@ -384,7 +401,10 @@ function evaluateTeamworkGraph(twg: TeamworkGraphSignal): ShipGateCheck {
     };
   }
 
-  const overloaded = twg.assigneeActiveItemsCount >= 10;
+  const spread = twg.crossProjectSpread ?? 0;
+  const riskTier = twg.workloadRiskTier ?? classifyWorkloadRisk(twg.assigneeActiveItemsCount, spread);
+  const overloaded = riskTier === 'OVERLOADED';
+  const elevated = riskTier === 'ELEVATED';
   let score = 8;
   const details: string[] = [];
 
@@ -395,13 +415,30 @@ function evaluateTeamworkGraph(twg: TeamworkGraphSignal): ShipGateCheck {
     details.push('Issue indexed in Teamwork Graph; no external cross-tool links found yet.');
   }
 
+  if (spread >= 3 && twg.connectedProjects && twg.connectedProjects.length > 0) {
+    details.push(
+      `Cross-project context spread: assignee is active across ${spread} projects (${twg.connectedProjects.join(', ')}).`
+    );
+  }
+
   if (overloaded) {
     score = Math.max(5, score - 3);
     details.push(
-      `Workload signal: assignee currently holds ${twg.assigneeActiveItemsCount} active work items in Teamwork Graph.`
+      `Workload risk [${riskTier}]: assignee holds ${twg.assigneeActiveItemsCount} active work items${spread >= 3 ? ` across ${spread} projects` : ''} in Teamwork Graph.`
+    );
+  } else if (elevated) {
+    score = Math.max(7, score - 1);
+    details.push(
+      `Workload risk [${riskTier}]: assignee holds ${twg.assigneeActiveItemsCount} active work item(s)${spread >= 2 ? ` across ${spread} projects` : ''}.`
     );
   } else if (twg.assigneeActiveItemsCount > 0) {
-    details.push(`Assignee active workload: ${twg.assigneeActiveItemsCount} work item(s).`);
+    details.push(`Assignee active workload [HEALTHY]: ${twg.assigneeActiveItemsCount} work item(s).`);
+  }
+
+  if (twg.queryLatencyMs !== undefined) {
+    details.push(
+      `Teamwork Graph telemetry: ${twg.queriesExecuted ?? 1} query(s) completed in ${twg.queryLatencyMs}ms.`
+    );
   }
 
   return {
@@ -411,8 +448,10 @@ function evaluateTeamworkGraph(twg: TeamworkGraphSignal): ShipGateCheck {
     score: Math.min(maxScore, score),
     maxScore,
     summary: overloaded
-      ? `Assignee workload high (${twg.assigneeActiveItemsCount} active items across Teamwork Graph).`
-      : `Teamwork Graph verified (${twg.linkedObjectsCount} linked objects, healthy assignee load).`,
+      ? `Assignee workload high (${twg.assigneeActiveItemsCount} active items${spread >= 3 ? ` across ${spread} projects` : ''} in Teamwork Graph).`
+      : elevated
+        ? `Teamwork Graph verified (${twg.linkedObjectsCount} linked objects, elevated assignee load: ${twg.assigneeActiveItemsCount} items).`
+        : `Teamwork Graph verified (${twg.linkedObjectsCount} linked objects, healthy assignee load).`,
     details,
     remediation: overloaded
       ? 'Confirm post-release on-call coverage or redistribute active work items before shipping.'

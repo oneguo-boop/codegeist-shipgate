@@ -39,5 +39,25 @@ describe('ShipGate utility & skill contract checks', () => {
     expect(content).toMatch(/^description:\s+.+$/m);
     expect(content).toContain('evaluate-ship-readiness');
     expect(content).toContain('query-issue-context-graph');
+    expect(content).toContain('simulate-ship-remediation');
+  });
+
+  it('preserves Runs on Atlassian invariant (zero external egress) and wires all 6 MCP tools in manifest.yml', () => {
+    const manifestPath = resolve(process.cwd(), 'manifest.yml');
+    const manifest = readFileSync(manifestPath, 'utf8');
+    expect(manifest).not.toMatch(/^\s*external:/m);
+    expect(manifest).toContain('rovo:mcp:');
+    expect(manifest).toContain('rovo:agent:');
+    expect(manifest).toContain('rovo:skill:');
+    for (const tool of [
+      'evaluate-ship-readiness',
+      'scan-release-readiness',
+      'query-issue-context-graph',
+      'simulate-ship-remediation',
+      'get-shipgate-policy',
+      'post-shipgate-report',
+    ]) {
+      expect(manifest).toContain(tool);
+    }
   });
 });

@@ -14,6 +14,65 @@ export const DEFAULT_TEAM_POLICY: TeamPolicy = {
   autoCommentOnHold: false,
 };
 
+export type PolicyPresetId = 'balanced' | 'strict_enterprise' | 'fast_canary';
+
+export interface PolicyPreset {
+  id: PolicyPresetId;
+  name: string;
+  description: string;
+  policy: TeamPolicy;
+}
+
+export const POLICY_PRESETS: Record<PolicyPresetId, PolicyPreset> = {
+  balanced: {
+    id: 'balanced',
+    name: 'Balanced Engineering',
+    description: 'Hard-blocks open blockers & P1 incidents, recommends Confluence runbooks (SHIP >= 80).',
+    policy: { ...DEFAULT_TEAM_POLICY, requiredLabels: [] },
+  },
+  strict_enterprise: {
+    id: 'strict_enterprise',
+    name: 'Strict Production / SOC2',
+    description: 'Mandates linked Confluence rollback runbooks, qa-signed-off label, auto-HOLD alerts (SHIP >= 88).',
+    policy: {
+      minShipScore: 88,
+      minCautionScore: 65,
+      blockOnOpenBlocker: true,
+      blockOnHighPriorityIncident: true,
+      requireConfluenceRunbook: true,
+      requireRollbackPlan: true,
+      requireAssignee: true,
+      requireAcceptanceCriteria: true,
+      requiredLabels: ['qa-signed-off'],
+      staleDocThresholdDays: 45,
+      autoCommentOnHold: true,
+    },
+  },
+  fast_canary: {
+    id: 'fast_canary',
+    name: 'Fast Canary / Feature-Flagged',
+    description: 'Blocks open blockers only; lightweight docs & lower ship bar for progressive rollouts (SHIP >= 72).',
+    policy: {
+      minShipScore: 72,
+      minCautionScore: 45,
+      blockOnOpenBlocker: true,
+      blockOnHighPriorityIncident: false,
+      requireConfluenceRunbook: false,
+      requireRollbackPlan: false,
+      requireAssignee: true,
+      requireAcceptanceCriteria: false,
+      requiredLabels: [],
+      staleDocThresholdDays: 180,
+      autoCommentOnHold: false,
+    },
+  },
+};
+
+export function getPolicyPreset(id: PolicyPresetId): TeamPolicy {
+  const preset = POLICY_PRESETS[id] ?? POLICY_PRESETS.balanced;
+  return normalizePolicy(preset.policy);
+}
+
 function clampInt(value: unknown, fallback: number, min: number, max: number): number {
   const n = typeof value === 'number' ? value : Number(value);
   if (!Number.isFinite(n)) return fallback;

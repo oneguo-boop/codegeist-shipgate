@@ -71,6 +71,8 @@ export async function evaluateShipReadinessAction(payload: any, context: any) {
     confluenceDocsCount: report.confluenceDocs.length,
     teamworkGraphAvailable: report.teamworkGraph.available,
     teamworkGraphLinkedCount: report.teamworkGraph.linkedObjectsCount,
+    teamworkGraphWorkloadRisk: report.teamworkGraph.workloadRiskTier ?? 'HEALTHY',
+    teamworkGraphCrossProjectSpread: report.teamworkGraph.crossProjectSpread ?? 0,
     checks: report.checks.map((c) => ({
       id: c.id,
       title: c.title,
@@ -81,6 +83,14 @@ export async function evaluateShipReadinessAction(payload: any, context: any) {
       remediation: c.remediation ?? null,
     })),
     recommendedActions: report.recommendedActions,
+    remediationPlan: {
+      alreadyShipReady: report.remediationPlan.alreadyShipReady,
+      projectedScoreAfterPath: report.remediationPlan.projectedScoreAfterPath,
+      projectedVerdictAfterPath: report.remediationPlan.projectedVerdictAfterPath,
+      waiverEligible: report.remediationPlan.waiverEligible,
+      waiverBlockedReason: report.remediationPlan.waiverBlockedReason ?? null,
+      minimumPathToShip: report.remediationPlan.minimumPathToShip,
+    },
     evaluatedAt: report.evaluatedAt,
   };
 }
@@ -124,6 +134,7 @@ export async function scanReleaseReadinessAction(payload: any, context: any) {
       caution: summary.cautionCount,
       hold: summary.holdCount,
     },
+    pillarHealth: summary.pillarHealth,
     highestRiskIssues: summary.items.slice(0, 10),
     evaluatedAt: summary.evaluatedAt,
   };
@@ -224,4 +235,33 @@ export async function postShipGateReportAction(payload: any, context: any) {
     waiverApplied: Boolean(waiverReason),
     message: `Posted ShipGate report (${report.effectiveVerdict} · ${report.score}/100) to ${report.issueKey}.`,
   };
+}
+
+/**
+ * Rovo Action & MCP Tool 6: simulate-ship-remediation
+ * Deterministic counterfactual What-If simulator showing exact score uplift,
+ * verdict transitions, and the shortest cumulative path to SHIP without mutating Jira.
+ */
+export async function simulateShipRemediationAction(payload: any, context: any) {
+  const issueKey = resolveIssueKey(payload, context);
+  if (!issueKey) {
+    return { error: 'Please specify a Jira issueKey (for example, PROJ-42).' };
+  }
+
+  const simulation = await orchestrator.simulateRemediation({
+    issueKey,
+    cloudId: resolveCloudId(payload, context),
+    assumptions: {
+      resolveBlockers: Boolean(payload?.resolveBlockers),
+      resolveSubtasks: Boolean(payload?.resolveSubtasks),
+      addConfluenceBrief: Boolean(payload?.addConfluenceBrief),
+      completeSpec: Boolean(payload?.completeSpec),
+      resolveIncidents: Boolean(payload?.resolveIncidents),
+      satisfyPolicy: Boolean(payload?.satisfyPolicy),
+      rebalanceWorkload: Boolean(payload?.rebalanceWorkload),
+      applyWaiver: Boolean(payload?.applyWaiver),
+    },
+  });
+
+  return simulation;
 }

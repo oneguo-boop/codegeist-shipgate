@@ -44,11 +44,18 @@ export interface RemoteDocSummary {
   ageDays?: number;
 }
 
+export type WorkloadRiskTier = 'HEALTHY' | 'ELEVATED' | 'OVERLOADED';
+
 export interface TeamworkGraphSignal {
   available: boolean;
   issueAri?: string;
   linkedObjectsCount: number;
   assigneeActiveItemsCount: number;
+  crossProjectSpread?: number;
+  connectedProjects?: string[];
+  workloadRiskTier?: WorkloadRiskTier;
+  queryLatencyMs?: number;
+  queriesExecuted?: number;
   connectedEntities: Array<{
     type: string;
     title: string;
@@ -56,6 +63,76 @@ export interface TeamworkGraphSignal {
     status?: string;
   }>;
   note?: string;
+}
+
+export type RemediationEffort = 'instant' | 'quick' | 'engineering';
+
+export interface RemediationStep {
+  id: string;
+  pillarId: CheckId;
+  title: string;
+  description: string;
+  effort: RemediationEffort;
+  scoreDelta: number;
+  projectedScore: number;
+  projectedVerdict: GateVerdict;
+  unblocksHardGate: boolean;
+  autoFixableAction?: 'generate_confluence_brief' | 'record_waiver';
+}
+
+export interface CumulativeRemediationStep {
+  stepNumber: number;
+  stepId: string;
+  title: string;
+  effort: RemediationEffort;
+  scoreBefore: number;
+  scoreAfter: number;
+  delta: number;
+  verdictAfter: GateVerdict;
+}
+
+export interface RemediationPlan {
+  alreadyShipReady: boolean;
+  currentScore: number;
+  currentVerdict: GateVerdict;
+  targetShipScore: number;
+  steps: RemediationStep[];
+  minimumPathToShip: CumulativeRemediationStep[];
+  projectedScoreAfterPath: number;
+  projectedVerdictAfterPath: GateVerdict;
+  maxAttainableScore: number;
+  waiverEligible: boolean;
+  waiverBlockedReason?: string;
+}
+
+export interface CounterfactualAssumptions {
+  resolveBlockers?: boolean;
+  resolveSubtasks?: boolean;
+  addConfluenceBrief?: boolean;
+  completeSpec?: boolean;
+  resolveIncidents?: boolean;
+  satisfyPolicy?: boolean;
+  rebalanceWorkload?: boolean;
+  applyWaiver?: boolean;
+}
+
+export interface CounterfactualSimulationResult {
+  issueKey: string;
+  baselineScore: number;
+  baselineVerdict: GateVerdict;
+  simulatedScore: number;
+  simulatedVerdict: GateVerdict;
+  scoreDelta: number;
+  assumptionsApplied: string[];
+  changedChecks: Array<{
+    id: CheckId;
+    title: string;
+    beforeScore: number;
+    afterScore: number;
+    beforeStatus: CheckStatus;
+    afterStatus: CheckStatus;
+  }>;
+  remediationPlan: RemediationPlan;
 }
 
 export interface IncidentSummary {
@@ -138,8 +215,19 @@ export interface ShipGateReport {
   teamworkGraph: TeamworkGraphSignal;
   recentIncidents: IncidentSummary[];
   recommendedActions: string[];
+  remediationPlan: RemediationPlan;
   history: ScoreSnapshot[];
   policyUsed: TeamPolicy;
+}
+
+export interface PillarHealthSummary {
+  id: CheckId;
+  title: string;
+  averageScore: number;
+  maxScore: number;
+  healthPct: number;
+  failingCount: number;
+  warningCount: number;
 }
 
 export interface ProjectReleaseSummary {
@@ -151,6 +239,7 @@ export interface ProjectReleaseSummary {
   holdCount: number;
   averageScore: number;
   releaseVerdict: GateVerdict;
+  pillarHealth: PillarHealthSummary[];
   items: Array<{
     issueKey: string;
     summary: string;

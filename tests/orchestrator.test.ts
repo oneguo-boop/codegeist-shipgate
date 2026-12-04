@@ -211,6 +211,25 @@ describe('ReadinessOrchestrator integration flows', () => {
     expect(tower.holdCount).toBe(1);
     expect(tower.releaseVerdict).toBe('HOLD');
     expect(tower.items[0].issueKey).toBe('DEMO-2'); // sorted highest-risk first
+    expect(tower.pillarHealth).toHaveLength(6);
+    const blockersHealth = tower.pillarHealth.find((p) => p.id === 'blockers');
+    expect(blockersHealth?.failingCount).toBe(1);
+
+    // 4b. Run counterfactual remediation simulation on blocked DEMO-2
+    const sim = await orch.simulateRemediation({
+      issueKey: 'DEMO-2',
+      cloudId: 'site-1',
+      assumptions: {
+        resolveBlockers: true,
+        addConfluenceBrief: true,
+        completeSpec: true,
+        satisfyPolicy: true,
+      },
+    });
+    expect(sim.baselineVerdict).toBe('HOLD');
+    expect(sim.simulatedVerdict).toBe('SHIP');
+    expect(sim.simulatedScore).toBe(100);
+    expect(sim.scoreDelta).toBeGreaterThan(50);
 
     // 5. Audit log recorded evaluations, brief creation, and comment posting
     const logs = await orch.getAuditLog('DEMO');

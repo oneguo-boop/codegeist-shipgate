@@ -50,9 +50,16 @@ export function buildConfluenceReleaseBriefStorage(report: ShipGateReport): {
           .join('')}</ul>`;
 
   const actionsBlock =
-    report.recommendedActions.length === 0
-      ? '<p>All readiness gates passed. Proceed with standard progressive rollout.</p>'
-      : `<ul>${report.recommendedActions.map((a) => `<li>${escapeXml(a)}</li>`).join('')}</ul>`;
+    report.remediationPlan?.minimumPathToShip?.length > 0
+      ? `<ol>${report.remediationPlan.minimumPathToShip
+          .map(
+            (s) =>
+              `<li><strong>${escapeXml(s.title)}</strong> — Projected confidence: ${s.scoreBefore} &rarr; <strong>${s.scoreAfter}/100</strong> (+${s.delta} pts, verdict: ${escapeXml(s.verdictAfter)})</li>`
+          )
+          .join('')}</ol>`
+      : report.recommendedActions.length === 0
+        ? '<p>All readiness gates passed. Proceed with standard progressive rollout.</p>'
+        : `<ul>${report.recommendedActions.map((a) => `<li>${escapeXml(a)}</li>`).join('')}</ul>`;
 
   const storageHtml = [
     `<ac:structured-macro ac:name="info"><ac:rich-text-body>`,
